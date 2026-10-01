@@ -21,7 +21,7 @@ Background reading: [`Netlink_MikroTik_Architecture_Report.md`](./Netlink_MikroT
 ### 1.1 Transport
 
 - HTTPS only. TLS 1.2 minimum. Plain HTTP must be refused, not redirected.
-- Base URL: `https://api.netlink.cc/v1`
+- Base URL: `https://api.netlinks.dev/v1`
 - The major version is in the path. Breaking changes mean `/v2`; additive fields do not.
 - All requests and responses are JSON, UTF-8.
 
