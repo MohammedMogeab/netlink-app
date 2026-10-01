@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Google Play track to publish to
+        type: choice
+        default: internal
+        options: [internal, alpha, beta, production]
+      publish_to_play:
+        description: Upload the AAB to Google Play
+        type: boolean
+        default: false
+      version_code:
+        description: Override the Android versionCode (defaults to the run number)
+        type: string
+        required: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Build and publish Android
+    runs-on: ubuntu-latest
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      EXPO_NO_TELEMETRY: '1'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Check signing secrets are present
+        run: |
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing — see docs/CI-CD.md §2."
+            exit 1
+          fi
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./app.json').expo.version")"
+          fi
+          code="${{ inputs.version_code }}"
+          [ -z "$code" ] && code="$GITHUB_RUN_NUMBER"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+
+      - name: Stamp version into app.json
+        run: node scripts/set-version.mjs --version "${{ steps.version.outputs.version }}" --code "${{ steps.version.outputs.code }}"
+
+      - name: Decode upload keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Prebuild
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build AAB and APK
+        working-directory: android
+        run: |
+          ./gradlew bundleRelease assembleRelease \
+            --no-daemon --stacktrace \
+            -PNETLINK_UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.jks" \
+            -PNETLINK_UPLOAD_STORE_PASSWORD="$KEYSTORE_PASSWORD" \
+            -PNETLINK_UPLOAD_KEY_ALIAS="$KEY_ALIAS" \
+            -PNETLINK_UPLOAD_KEY_PASSWORD="$KEY_PASSWORD"
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Verify the artifacts are not debug-signed
+        run: |
+          # A prebuild template change could silently fall back to Expo's debug
+          # keystore, which Play would reject and users could never upgrade from.
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          keytool -printcert -jarfile "$aab" > certs.txt
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs "$apk" >> certs.txt
+          cat certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::Artifacts were signed with the debug keystore. Check plugins/withReleaseSigning.js."
+            exit 1
+          fi
+
+      - name: Rename artifacts
+        id: artifacts
+        run: |
+          name="netlink-${{ steps.version.outputs.version }}-${{ steps.version.outputs.code }}"
+          mkdir -p dist
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/$name.aab"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/$name.apk"
+          echo "aab=dist/$name.aab" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netlink-android-${{ steps.version.outputs.code }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+
+      # The Play Developer API cannot create an app, and it refuses the very
+      # first bundle for a package name — upload that one by hand in the
+      # console. See docs/CI-CD.md §4.
+      - name: Upload to Google Play
+        if: |
+          env.PLAY_SERVICE_ACCOUNT_JSON != '' &&
+          (github.ref_type == 'tag' || inputs.publish_to_play)
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: cc.netlink.app
+          releaseFiles: ${{ steps.artifacts.outputs.aab }}
+          track: ${{ inputs.track || 'internal' }}
+          status: completed

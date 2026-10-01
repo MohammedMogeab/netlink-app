@@ -1,0 +1,21 @@
+# Normalise to LF in the repository. CI runs on Linux, and a CRLF shell script
+# or Gradle wrapper fails there with an unreadable "bad interpreter" error.
+* text=auto eol=lf
+
+*.sh      text eol=lf
+gradlew   text eol=lf
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.webp    binary
+*.ttf     binary
+*.otf     binary
+*.jks     binary
+*.keystore binary
+*.aab     binary
+*.apk     binary
+
+package-lock.json -diff linguist-generated

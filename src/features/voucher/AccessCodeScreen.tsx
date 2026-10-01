@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { colors, monoDigits, radius, spacing } from '../../theme';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  StatusPill,
+  Text,
+} from '../../shared/ui';
+import { useActivePlan, useLastKnownCode, useRotateCode } from '../../shared/data';
+import { useIsRTL } from '../../shared/i18n/useIsRTL';
+import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
+import { formatDataLabel, formatDate } from '../../shared/utils/format';
+
+/**
+ * The customer's access code.
+ *
+ * One code, not a wallet of them: topping up adds to the balance and issues a
+ * replacement, so there is only ever one thing to remember. There is no
+ * password either — the code is the whole credential, which is why it carries a
+ * server-generated random suffix.
+ */
+export function AccessCodeScreen() {
+  const { t } = useTranslation();
+  const navigation = useNavigation();
+  const isRTL = useIsRTL();
+  const messageFor = useErrorMessage();
+
+  const { plan, card, isPending } = useActivePlan();
+  const rotate = useRotateCode();
+  const [confirmingRotate, setConfirmingRotate] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  /**
+   * The code is needed at precisely the moment there is no connectivity —
+   * standing at a captive portal with no data left — so the last known value is
+   * kept on the device and used until the network answers.
+   */
+  const cachedCode = useLastKnownCode();
+  const code = card?.loginId ?? cachedCode ?? '';
+
+  const copy = async () => {
+    await Clipboard.setStringAsync(code);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const share = () => {
+    void Share.share({ message: `${t('voucher.yourCode')}: ${code}` });
+  };
+
+  if (isPending && !cachedCode) {
+    return (
+      <Screen scroll edges={['top']}>
+        <ScreenHeader title={t('voucher.title')} />
+        <Skeleton height={260} borderRadius={radius.xl} />
+      </Screen>
+    );
+  }
+
+  if (!card && !cachedCode) {
+    return (
+      <Screen edges={['top']}>
+        <ScreenHeader title={t('voucher.title')} />
+        <EmptyState
+          icon="key-outline"
+          title={t('voucher.noCodeYet')}
+          message={t('home.noPlanMessage')}
+          actionLabel={t('home.buyPackage')}
+          onAction={() => navigation.navigate('Packages')}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen scroll edges={['top']}>
+      <ScreenHeader title={t('voucher.title')} />
+
+      <Card style={styles.codeCard} padded={false}>
+        <LinearGradient
+          colors={['rgba(255,107,44,0.22)', 'transparent']}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.codeInner}>
+          <Text variant="caption" color="secondary">
+            {t('voucher.yourCode')}
+          </Text>
+
+          <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={t('voucher.copyCode')}>
+            <Text style={[styles.code, monoDigits]} align="center">
+              {code}
+            </Text>
+          </Pressable>
+
+          {/* Wrapped because StatusPill pins itself to flex-start. */}
+          <View>
+            <StatusPill
+              label={copied ? t('common.copied') : t('voucher.noPasswordNeeded')}
+              tone="success"
+              icon={copied ? 'checkmark-circle' : 'shield-checkmark'}
+            />
+          </View>
+
+          <View style={styles.offlineNote}>
+            <Ionicons name="cloud-offline-outline" size={14} color={colors.text.tertiary} />
+            <Text variant="micro" color="tertiary">
+              {t('voucher.savedOffline')}
+            </Text>
+          </View>
+        </View>
+      </Card>
+
+      <Text variant="caption" color="secondary" align="center" style={styles.instructions}>
+        {t('voucher.instructions')}
+      </Text>
+
+      <View style={styles.actions}>
+        <Button
+          label={copied ? t('common.copied') : t('voucher.copyCode')}
+          icon={<Ionicons name="copy-outline" size={20} color={colors.text.onBrand} />}
+          onPress={copy}
+        />
+        <Button
+          label={t('voucher.shareCode')}
+          variant="secondary"
+          icon={<Ionicons name="share-outline" size={20} color={colors.text.primary} />}
+          onPress={share}
+        />
+      </View>
+
+      <Card style={styles.details}>
+        <DetailRow
+          label={t('packages.dataVolume')}
+          value={plan ? formatDataLabel(plan.dataRemainingMb) : '—'}
+        />
+        <View style={styles.separator} />
+        <DetailRow label={t('home.validUntil')} value={plan ? formatDate(plan.validUntil) : '—'} />
+      </Card>
+
+      {/* The only recovery from a leaked code. Worth surfacing plainly, because
+          one session per card means a stranger using it keeps the owner off. */}
+      <Card style={styles.rotateCard}>
+        <View style={[styles.rotateRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Ionicons name="refresh-circle-outline" size={22} color={colors.text.secondary} />
+          <View style={styles.flex}>
+            <Text variant="captionStrong">{t('voucher.rotateTitle')}</Text>
+            <Text variant="micro" color="tertiary">
+              {t('voucher.rotateBody')}
+            </Text>
+          </View>
+        </View>
+        {rotate.error ? (
+          <Text variant="micro" color="danger" style={styles.rotateError}>
+            {messageFor(rotate.error)}
+          </Text>
+        ) : null}
+        <Button
+          label={t('voucher.rotateAction')}
+          variant="secondary"
+          loading={rotate.isPending}
+          onPress={() => setConfirmingRotate(true)}
+          style={styles.rotateButton}
+        />
+      </Card>
+
+      <Button
+        label={t('voucher.howToConnect')}
+        variant="secondary"
+        icon={<Ionicons name="information-circle-outline" size={20} color={colors.text.primary} />}
+        onPress={() => navigation.navigate('HowToConnect')}
+        style={styles.howTo}
+      />
+
+      <ConfirmDialog
+        visible={confirmingRotate}
+        icon="refresh-circle-outline"
+        title={t('voucher.rotateTitle')}
+        message={t('voucher.rotateConfirm')}
+        confirmLabel={t('voucher.rotateAction')}
+        cancelLabel={t('common.cancel')}
+        onCancel={() => setConfirmingRotate(false)}
+        onConfirm={() => {
+          setConfirmingRotate(false);
+          if (card) rotate.mutate(card.id);
+        }}
+      />
+    </Screen>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.detailRow}>
+      <Text variant="caption" color="secondary">
+        {label}
+      </Text>
+      <Text variant="bodyStrong">{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  codeCard: { marginTop: spacing.md, overflow: 'hidden' },
+  codeInner: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
+  code: {
+    // A code is `NLAHMED7K4M@free` — long, so this stays small enough to hold
+    // one line at 320dp.
+    fontSize: 26,
+    lineHeight: 36,
+    letterSpacing: 1,
+    color: colors.text.primary,
+    fontWeight: '700',
+  },
+  offlineNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    marginTop: spacing.xs,
+  },
+  instructions: { marginTop: spacing.md, paddingHorizontal: spacing.md },
+  actions: { gap: spacing.sm, marginTop: spacing.lg },
+  details: { marginTop: spacing.lg, gap: spacing.sm },
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  separator: { height: 1, backgroundColor: colors.border.subtle },
+  rotateCard: { marginTop: spacing.lg, gap: spacing.sm },
+  rotateRow: { alignItems: 'center', gap: spacing.sm },
+  rotateError: { marginTop: spacing.xxs },
+  rotateButton: { marginTop: spacing.xxs },
+  howTo: { marginTop: spacing.lg },
+});
