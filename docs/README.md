@@ -10,6 +10,7 @@ One central network across Yemen's independent hotspots. One code, one balance, 
 | Building the backend | [API.md](./API.md), then [Netlink_MikroTik_Architecture_Report.md](./Netlink_MikroTik_Architecture_Report.md) |
 | Building the app | [DEVELOPMENT.md](./DEVELOPMENT.md), then [ARCHITECTURE.md](./ARCHITECTURE.md) |
 | Shipping a build | [CI-CD.md](./CI-CD.md) — signing, GitHub Releases, Google Play |
+| Filling in Play Console | [PLAY-LISTING.md](./PLAY-LISTING.md) — every store field and declaration, ready to paste |
 | Writing or checking requirements | [SRS.md](./SRS.md) |
 
 ## The documents
@@ -22,6 +23,8 @@ One central network across Yemen's independent hotspots. One code, one balance, 
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | How the system fits together; the mobile client in detail | Living |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | Running it, and fixes for failures we have actually hit | Living |
 | [CI-CD.md](./CI-CD.md) | Release signing, the two GitHub Actions workflows, Play Console setup | Living |
+| [PLAY-LISTING.md](./PLAY-LISTING.md) | Store listing copy (ar/en), content declarations, Data safety answers derived from the code | Living |
+| [PRIVACY-POLICY.md](./PRIVACY-POLICY.md) | Draft policy to host publicly. Must stay in step with PLAY-LISTING §3.8 | Draft — needs legal review |
 | [Netlink_MikroTik_Architecture_Report.md](./Netlink_MikroTik_Architecture_Report.md) | MikroTik, WireGuard, FreeRADIUS, MariaDB. **Authoritative** for the AAA layer | Reference (Arabic) |
 | [../mock-server/README.md](../mock-server/README.md) | The simulated backend the app runs against today | Living |
 
