@@ -56,6 +56,31 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # ccache 4 follows XDG and would otherwise land in ~/.cache/ccache on one
+      # runner image and ~/.ccache on another. Pin it so the cache key means
+      # the same thing every run.
+      - name: Point ccache at a stable directory
+        run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+
+      # Restored before the config below, because ccache keeps its settings in
+      # ccache.conf inside this directory — configuring first would be undone.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ runner.os }}-debug-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ runner.os }}-debug-${{ hashFiles('package-lock.json') }}-
+            ccache-${{ runner.os }}-debug-
+
+      - name: Configure ccache
+        run: |
+          command -v ccache >/dev/null || sudo apt-get install -y ccache
+          ccache --max-size=1G
+          # Reanimated precompiles headers. ccache refuses to reuse a PCH
+          # without being told these two checks are safe to skip.
+          ccache --set-config=sloppiness=pch_defines,time_macros
+          ccache --zero-stats
+
       - run: npm ci
 
       - name: Prebuild
@@ -67,8 +92,19 @@ jobs:
       # still work, which a single architecture shows just as well — and four
       # ABIs of unstripped debug .so files exhaust the runner's disk in
       # mergeDebugNativeLibs. The release workflow still builds all of them.
+      #
+      # Nearly all the remaining time is C++. React Native points its own CMake
+      # target at ccache by itself, but each autolinked library configures CMake
+      # separately and never sees that; these two variables reach all of them.
       - name: Assemble debug
         working-directory: android
         run: |
           ./gradlew assembleDebug --no-daemon --stacktrace \
             -PreactNativeArchitectures=arm64-v8a
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+
+      - name: ccache statistics
+        if: always()
+        run: ccache --show-stats --verbose
