@@ -46,7 +46,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      # Not `cache: gradle` on setup-java: it hashes the Gradle files to build a
+      # key, and android/ does not exist until the prebuild step below.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Check signing secrets are present
         run: |
