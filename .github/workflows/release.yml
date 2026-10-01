@@ -37,6 +37,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Four ABIs produce large native intermediates. Reclaim space before
+      # restoring caches; these hosted-runner tools are not used by this job.
+      - name: Free disk space for Android release
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/az
+          if [ -n "${ANDROID_HOME:-}" ]; then
+            sudo rm -rf "$ANDROID_HOME/system-images"
+          fi
+          sudo apt-get clean
+          df -h "$GITHUB_WORKSPACE"
+
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -118,6 +130,9 @@ jobs:
       - name: Prebuild
         run: npx expo prebuild --platform android --no-install
 
+      - name: Disk space before build
+        run: df -h "$GITHUB_WORKSPACE"
+
       - name: Build AAB and APK
         working-directory: android
         run: |
@@ -133,6 +148,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
+
+      - name: Disk usage after build
+        if: always()
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          df -i "$GITHUB_WORKSPACE"
+          du -h -d 1 android "$HOME/.gradle" "$HOME/.ccache" 2>/dev/null || true
 
       - name: ccache statistics
         if: always()
@@ -158,8 +180,8 @@ jobs:
         run: |
           name="netlink-${{ steps.version.outputs.version }}-${{ steps.version.outputs.code }}"
           mkdir -p dist
-          cp android/app/build/outputs/bundle/release/app-release.aab "dist/$name.aab"
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/$name.apk"
+          mv android/app/build/outputs/bundle/release/app-release.aab "dist/$name.aab"
+          mv android/app/build/outputs/apk/release/app-release.apk "dist/$name.apk"
           echo "aab=dist/$name.aab" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4

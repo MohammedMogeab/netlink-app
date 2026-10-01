@@ -155,6 +155,20 @@ identifier and `scripts/set-version.mjs` already stamps `ios.buildNumber`.
 
 ## 7. When it breaks
 
+**`No space left on device` during release packaging** means the GitHub runner's
+disk filled up. Failures writing native debug metadata, the AAB, APK listing, and
+Gradle's `executionHistory.bin` can all follow from this same cause. The Gradle 10
+deprecation warning is unrelated.
+
+The release workflow frees unused hosted-runner tools and Android emulator system
+images before restoring caches, and moves the finished artifacts into `dist/` to
+avoid extra copies. It retains all four release ABIs and the Android SDK/NDK build
+tools. Check **Disk space before build** and **Disk usage after build** for available
+space, inodes, and build/cache sizes if it recurs.
+
+After committing and pushing a workflow fix, start a new manual Release run on the
+updated branch. Re-running the old failed run uses its original workflow revision.
+
 **`Package not found: cc.netlink.app`** on the Play step — the app does not exist yet, or the
 first bundle has not been uploaded by hand. See §4.
 
