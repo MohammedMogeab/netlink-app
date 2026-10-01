@@ -171,3 +171,21 @@ template; update `plugins/withReleaseSigning.js` to match the new `build.gradle`
 
 **Gradle fails to resolve Maven Central** on your own machine but not in CI — that is the
 sandbox trap noted in `DEVELOPMENT.md`; run Gradle outside it.
+
+**The build suddenly takes 15–40 minutes again** — almost all of the time in either workflow
+is C++ compilation: Reanimated, Worklets, gesture-handler and the app's own CMake target.
+Both workflows run that through `ccache`, so a warm run reuses the object files and a cold
+one does not.
+
+Check the **ccache statistics** step at the end of the job. A healthy warm run shows a hit
+rate well above 50%; `Hits: 0` means the cache was cold, and the reasons are usually:
+
+- the first run after any change to `package-lock.json` — the cache key includes its hash,
+  deliberately, because a dependency bump invalidates the objects anyway
+- no run on this branch for 7 days — GitHub evicts caches that go unused
+- the previous run *failed*. `actions/cache` does not save when a job fails, so a red run
+  leaves the next one cold as well
+
+Debug and release keep separate caches; they are compiled with different flags and must not
+share. If you need to force a cold build, bump the literal `debug`/`release` in the cache
+key in the workflow.
