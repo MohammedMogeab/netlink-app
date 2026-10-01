@@ -190,7 +190,7 @@ All of it lives in `adapters.ts`, with the reasoning in comments. When a simplif
 | | Base URL | Notes |
 |---|---|---|
 | Local | `http://127.0.0.1:4000/v1` | `mock-server/`; `npm run dev` starts it and sets up `adb reverse` |
-| Production | `https://api.netlink.cc/v1` | From `app.json` → `extra.apiBaseUrl` |
+| Production | `https://api.netlinks.dev/v1` | From `app.json` → `extra.apiBaseUrl` |
 
 `USE_MOCK_API` defaults to `__DEV__`. Override with `extra.useMockApi` in `app.json`.
 

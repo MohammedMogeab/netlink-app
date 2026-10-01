@@ -31,7 +31,7 @@ export const USE_MOCK_API = extra.useMockApi ?? __DEV__;
 
 export const API_BASE_URL = USE_MOCK_API
   ? mockBaseUrl()
-  : (extra.apiBaseUrl ?? 'https://api.netlink.cc/v1');
+  : (extra.apiBaseUrl ?? 'https://api.netlinks.dev/v1');
 
 /** Long enough for a wallet round-trip on a bad connection, short enough to fail. */
 export const REQUEST_TIMEOUT_MS = 20_000;
