@@ -353,7 +353,14 @@ export interface CreateOrderRequest {
   packageId?: string;
   quoteId?: string;
   quantity?: number;
-  paymentMethodId: string;
+  /**
+   * The id from `GET /payment-methods`.
+   *
+   * `paymentMethod`, not `paymentMethodId` — the server decodes this field
+   * name. Sending the other one was not an error anywhere: Go left the string
+   * empty and stored the order with no payment method at all.
+   */
+  paymentMethod: string;
   /** Gifting / diaspora: deliver to someone else. */
   recipient?: OrderRecipient;
   /**
