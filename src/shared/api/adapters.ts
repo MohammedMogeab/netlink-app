@@ -37,7 +37,19 @@ import type {
   ApiUser,
 } from './contract';
 
-const BYTES_PER_MB = 1024 * 1024;
+/**
+ * A megabyte is 10⁶ bytes, not 2²⁰.
+ *
+ * This was 1024 * 1024, and it is the unit the server, the operator dashboard
+ * and the packages themselves are priced in. A package the catalogue sends as
+ * 1_000_000_000 bytes — one gigabyte, the thing the customer is buying — came
+ * out of here as 954, and the checkout screen offered "954 MB" for 200 YER.
+ *
+ * Every data figure in the app was 4.6% below what the operator was shown for
+ * the same card, which is the kind of disagreement that gets settled in
+ * somebody's favour in an argument rather than by arithmetic.
+ */
+const BYTES_PER_MB = 1_000_000;
 const SECONDS_PER_DAY = 86_400;
 
 export const bytesToMb = (bytes: number): number => Math.round(bytes / BYTES_PER_MB);
