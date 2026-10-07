@@ -190,9 +190,32 @@ All of it lives in `adapters.ts`, with the reasoning in comments. When a simplif
 | | Base URL | Notes |
 |---|---|---|
 | Local | `http://127.0.0.1:4000/v1` | `mock-server/`; `npm run dev` starts it and sets up `adb reverse` |
-| Production | `https://api.netlinks.dev/v1` | From `app.json` → `extra.apiBaseUrl` |
+| Staging | `https://api-staging.netlinks.dev/v1` | From `app.json` → `extra.apiBaseUrl`. The real backend. |
+| Production | — | Does not exist yet. `api.netlinks.dev` resolves to the staging host but has no nginx server block and no certificate, so it fails the TLS handshake. |
 
-`USE_MOCK_API` defaults to `__DEV__`. Override with `extra.useMockApi` in `app.json`.
+`USE_MOCK_API` comes from `extra.useMockApi` in `app.json` and nothing else. It
+is `false`, so the app talks to the real backend. Set it to `true` to go back to
+`mock-server/`.
+
+It used to default to `__DEV__`, which meant a development build could never
+reach the real backend: `npm run dev -- --no-api` stopped *starting* the mock
+server but the app still pointed at it.
+
+**The backend does not implement all of this document yet.** 17 of the 54 calls
+in `src/shared/api/client.ts` exist; the rest answer 404. Measured against
+staging, the ones that work are: all of `/auth/*` except `password/change`,
+`/packages` and `/packages/{id}`, all four `/cards` reads, `POST /orders`,
+`GET /orders/{id}`, and `/meta/*`. Everything under `/me`, `/supplier`,
+`/support` and `/network` is missing, as are `/payment-methods`,
+`/packages/quote`, `/packages/code-availability`, `GET /orders`,
+`/orders/{id}/cancel`, `/orders/{id}/refresh-payment`, `/cards/claim` and
+`/cards/{id}/rotate-code`.
+
+Two of those fail in a misleading way, because Go's `ServeMux` matches a literal
+segment against a `{id}` wildcard: `POST /packages/quote` and `POST /cards/claim`
+answer **405**, and `GET /packages/code-availability` answers
+**404 `PACKAGE_UNAVAILABLE`** — so the vanity-code field tells the customer "that
+package is no longer available" while they are typing a code.
 
 `GET /meta/config` is fetched at launch and carries feature kill switches, so anything depending on a payment provider or a partner agreement can be turned off server-side in minutes rather than through an app release.
 
