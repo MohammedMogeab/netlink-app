@@ -4,10 +4,15 @@ import { Platform } from 'react-native';
 /**
  * Where the app talks to.
  *
- * In development the default points at the mock server in `mock-server/`, which
- * implements the same contract as the real backend. On Android the emulator's
- * loopback is not the host's, so `npm run dev` sets up `adb reverse` for the
- * API port exactly as it does for Metro — see scripts/run.mjs.
+ * `extra.useMockApi` in app.json decides, and nothing else. It used to default
+ * to `__DEV__`, which meant a development build could not reach the real
+ * backend at all: `npm run dev -- --no-api` stopped *starting* the mock server
+ * in `mock-server/`, but the app still pointed at it, so the flag produced
+ * network errors instead of real requests.
+ *
+ * On Android the emulator's loopback is not the host's, so `npm run dev` sets
+ * up `adb reverse` for the API port exactly as it does for Metro — see
+ * scripts/run.mjs.
  */
 const extra = (Constants.expoConfig?.extra ?? {}) as {
   apiBaseUrl?: string;
@@ -26,12 +31,15 @@ function mockBaseUrl(): string {
     : `http://127.0.0.1:${MOCK_PORT}/v1`;
 }
 
-/** Flip to false (or set `extra.useMockApi`) to hit the real backend. */
-export const USE_MOCK_API = extra.useMockApi ?? __DEV__;
+/** Set in app.json. Absent means the real backend, not the mock. */
+export const USE_MOCK_API = extra.useMockApi ?? false;
 
+// api-staging, not api. Both names resolve to the same host, but only
+// api-staging has an nginx server block and a certificate — `api` fails the
+// TLS handshake, which is why this default was unreachable rather than wrong.
 export const API_BASE_URL = USE_MOCK_API
   ? mockBaseUrl()
-  : (extra.apiBaseUrl ?? 'https://api.netlinks.dev/v1');
+  : (extra.apiBaseUrl ?? 'https://api-staging.netlinks.dev/v1');
 
 /** Long enough for a wallet round-trip on a bad connection, short enough to fail. */
 export const REQUEST_TIMEOUT_MS = 20_000;

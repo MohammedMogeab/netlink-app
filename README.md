@@ -15,8 +15,12 @@ npm install
 npm run dev
 ```
 
-That boots the emulator, the mock API, and Metro, then builds and launches the app. Sign in
-with `+967771234567` (customer) or `+967712345678` (supplier) — any password, OTP `123456`.
+That boots the emulator, the mock API, and Metro, then builds and launches the app.
+
+**The app now talks to the real backend**, not the mock — `extra.useMockApi` in
+`app.json` is `false`. So the mock's seed logins (`+967771234567`,
+`+967712345678`, OTP `123456`) do **not** work; you need a real account on
+staging. To go back to the mock, set `extra.useMockApi` to `true`.
 
 Requires Node 20+, JDK 17, and an Android SDK with an AVD.
 [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) covers the setup and the failures this project
@@ -33,9 +37,16 @@ has actually hit.
 | `mock-server/` | Zero-dependency Node server implementing the same contract |
 | `docs/` | Start at [docs/README.md](./docs/README.md) |
 
-There is no backend yet. The app runs entirely against `mock-server/`, which simulates
-latency, order state machines, RADIUS accounting and 12 fault-injection scenarios.
-[docs/API.md](./docs/API.md) is normative for whoever builds the real one.
+The backend exists and the app points at it: `https://api-staging.netlinks.dev/v1`.
+It implements **17 of the 54 calls** in `src/shared/api/client.ts` — sign-in,
+the package list, the four card reads and buying. The rest answer 404, so
+Profile, Activity, Support and the whole Supplier section do not work yet.
+[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) section 5 has the measured list.
+
+`mock-server/` is still the way to exercise the parts the backend has not built:
+it simulates latency, order state machines, RADIUS accounting and 12
+fault-injection scenarios. [docs/API.md](./docs/API.md) stays normative — where
+it and the backend disagree, the backend is behind.
 
 > `docs/API.md`, `src/shared/api/contract.ts` and `mock-server/` must stay in step.
 > Change one, change all three.

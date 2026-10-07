@@ -64,8 +64,9 @@
       "./plugins/withReleaseSigning"
     ],
     "extra": {
-      "apiBaseUrl": "https://api.netlinks.dev/v1",
-      "mockApiBaseUrl": "http://127.0.0.1:4000/v1"
+      "apiBaseUrl": "https://api-staging.netlinks.dev/v1",
+      "mockApiBaseUrl": "http://127.0.0.1:4000/v1",
+      "useMockApi": false
     }
   }
 }

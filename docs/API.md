@@ -21,7 +21,9 @@ Background reading: [`Netlink_MikroTik_Architecture_Report.md`](./Netlink_MikroT
 ### 1.1 Transport
 
 - HTTPS only. TLS 1.2 minimum. Plain HTTP must be refused, not redirected.
-- Base URL: `https://api.netlinks.dev/v1`
+- Base URL: `https://api-staging.netlinks.dev/v1`. Not `api.netlinks.dev` — that
+  name resolves to the same host but has no server block and no certificate, so
+  it fails the TLS handshake. See ARCHITECTURE.md section 5.
 - The major version is in the path. Breaking changes mean `/v2`; additive fields do not.
 - All requests and responses are JSON, UTF-8.
 
