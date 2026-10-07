@@ -43,7 +43,12 @@ export function CheckoutScreen() {
   const pay = () => {
     if (!methodId) return;
     createOrder.mutate(
-      params.quoteId ? { quoteId: params.quoteId, paymentMethodId: methodId } : { packageId: pkg.id, paymentMethodId: methodId },
+      // paymentMethod, not paymentMethodId: the server reads `paymentMethod`
+      // (internal/api/order_handlers.go). Sending the other name meant the
+      // order was created with an empty payment method and no error anywhere.
+      params.quoteId
+        ? { quoteId: params.quoteId, paymentMethod: methodId }
+        : { packageId: pkg.id, paymentMethod: methodId },
       {
         onSuccess: (order) =>
           navigation.navigate('PaymentProcessing', { pkg, methodId, orderId: order.id }),
