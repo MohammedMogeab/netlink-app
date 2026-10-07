@@ -208,11 +208,32 @@ async function main() {
     warn(forceBuild ? 'rebuilding (--build)' : 'no APK — building');
     // Gradle directly: `expo run:android` tries to manage the emulator itself
     // and times out even when one is already running.
-    execFileSync(process.platform === 'win32' ? 'gradlew.bat' : './gradlew', ['assembleDebug'], {
-      cwd: 'android',
-      stdio: 'inherit',
-      env: { ...process.env },
-    });
+    //
+    // Two Windows details, both of which made --build fail before Gradle was
+    // ever reached:
+    //
+    //   shell: true   Node 22 and later refuse to execute a .bat or .cmd
+    //                 without a shell and throw EINVAL. The error names
+    //                 spawnSync, so it reads as a broken toolchain rather
+    //                 than a missing flag.
+    //   absolute path cmd.exe does not resolve a bare `gradlew.bat` against
+    //                 the spawn's cwd, so the relative name that works
+    //                 without a shell stops working with one.
+    const win = process.platform === 'win32';
+    const gradlew = join(process.cwd(), 'android', win ? 'gradlew.bat' : 'gradlew');
+    execFileSync(
+      // Quoted, because a shell concatenates rather than passing argv: without
+      // this, a checkout under a path with a space in it (C:\Users\My Name\…)
+      // splits into two arguments and Gradle is never found.
+      win ? `"${gradlew}"` : gradlew,
+      ['assembleDebug'],
+      {
+        cwd: 'android',
+        stdio: 'inherit',
+        env: { ...process.env },
+        shell: win,
+      },
+    );
     adb(['-s', serial, 'install', '-r', APK]);
     ok('built and installed');
   } else if (!installed) {
