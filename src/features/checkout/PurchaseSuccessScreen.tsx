@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { colors, monoDigits, radius, spacing } from '../../theme';
 import { Button, Card, Screen, SuccessCelebration, Text } from '../../shared/ui';
-import { useOrder } from '../../shared/data';
+import { useCard, useOrder } from '../../shared/data';
 import { formatDataLabel } from '../../shared/utils/format';
 import type { RootStackParamList } from '../../app/navigation/types';
 
@@ -20,7 +20,21 @@ export function PurchaseSuccessScreen() {
   const [copied, setCopied] = useState(false);
 
   const { data: order } = useOrder(params.orderId);
-  const card = order?.cards[0];
+
+  /**
+   * The order carries a card id, not the card.
+   *
+   * This read `order?.cards[0]`, and the server sends `cardId` — a string —
+   * so `cards` was undefined and indexing it threw on the one screen a
+   * customer reaches immediately after paying. The optional chain is on
+   * `order`, which does not help once the order has loaded.
+   *
+   * One extra request for the code itself. GET /cards/{id} is cheap, cached by
+   * the same query client, and the alternative is the server embedding a card
+   * in every order response — a decision worth making on its own rather than
+   * because this screen needed a string.
+   */
+  const { data: card } = useCard(order?.cardId ?? '');
 
   const code = card?.loginId ?? '';
   /** A top-up replaces the code, and the customer has to be told here. */
