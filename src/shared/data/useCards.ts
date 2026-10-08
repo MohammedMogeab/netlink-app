@@ -165,8 +165,26 @@ export function useOrder(id: string | undefined, { poll = false } = {}) {
     if (order?.status !== 'fulfilled') return;
     // A top-up changes the code, so the local copy has to be refreshed here —
     // this is the moment the old one stopped working.
-    const issued = order.cards[0];
-    void (issued ? rememberCode(issued) : Promise.resolve()).then(() => {
+    //
+    // This read `order.cards[0]`, and the backend sends `cardId` rather than a
+    // card, so `cards` is undefined and indexing it threw. In this hook, which
+    // the payment screen polls — so it fired the instant an order became
+    // fulfilled, before the success screen had mounted.
+    //
+    // Fetching the card rather than giving up on it: rememberCode is what puts
+    // the code in local storage, and reading it with no internet is the whole
+    // point of the app. Skipping it here would break that on the one path
+    // where a code is first issued.
+    const issued = order.cards?.[0];
+    const cached = issued
+      ? rememberCode(issued)
+      : order.cardId
+        ? api.cards.get(order.cardId).then(rememberCode)
+        : Promise.resolve();
+
+    // Swallowed: a failed cache refresh must not stop the lists updating. The
+    // customer has paid and the card exists either way.
+    void cached.catch(() => undefined).then(() => {
       client.invalidateQueries({ queryKey: keys.cards.all });
       client.invalidateQueries({ queryKey: keys.me.transactions() });
     });

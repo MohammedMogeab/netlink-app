@@ -403,8 +403,21 @@ export interface ApiOrder {
   paymentMethodId: string;
   payment?: PaymentInstruction;
   recipient?: OrderRecipient;
-  /** Populated only once `status === 'fulfilled'`. */
-  cards: ApiCard[];
+  /**
+   * Populated only once `status === 'fulfilled'`.
+   *
+   * The backend does not send this yet — it sends `cardId` below. Optional, so
+   * that reading it is a decision rather than an accident: it was typed as
+   * required, `order.cards[0]` compiled, and threw at runtime on the screen
+   * shown straight after payment.
+   */
+  cards?: ApiCard[];
+
+  /**
+   * What the backend actually sends: the id of the card this order produced,
+   * once fulfilled. Fetch the card itself with `GET /cards/{id}`.
+   */
+  cardId?: string;
   /**
    * The code this purchase replaced, when it was a top-up of the buyer's own
    * balance. The app must show it: the customer's old code has just stopped
