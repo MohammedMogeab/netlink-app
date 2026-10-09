@@ -202,19 +202,33 @@ export function HomeScreen() {
         </Pressable>
       ) : null}
 
+      {/* The caption sits under the box, not in it.
+          Inside, the longest one ("احصل على مساعدة") wrapped to two lines in a
+          quarter-width tile, and because the row stretches its children all
+          four boxes grew to match — a tall, mostly empty slab for one word of
+          help text. Outside, the box is icon plus title and nothing else, so
+          its height no longer depends on the longest translation. The caption
+          is still read out with the button via accessibilityLabel. */}
       <View style={styles.grid}>
         {actions.map((a) => (
-          <Card key={a.titleKey} onPress={a.onPress} style={styles.tile} padded={false}>
-            <View style={styles.tileInner}>
-              <Ionicons name={a.icon} size={28} color={colors.text.primary} />
-              <Text variant="captionStrong" align="center" numberOfLines={1}>
-                {t(`home.${a.titleKey}`)}
-              </Text>
-              <Text variant="micro" color="tertiary" align="center" numberOfLines={2}>
-                {t(`home.${a.subKey}`)}
-              </Text>
-            </View>
-          </Card>
+          <View key={a.titleKey} style={styles.tileCell}>
+            <Card
+              onPress={a.onPress}
+              style={styles.tile}
+              padded={false}
+              accessibilityLabel={`${t(`home.${a.titleKey}`)}, ${t(`home.${a.subKey}`)}`}
+            >
+              <View style={styles.tileInner}>
+                <Ionicons name={a.icon} size={28} color={colors.text.primary} />
+                <Text variant="captionStrong" align="center" numberOfLines={1}>
+                  {t(`home.${a.titleKey}`)}
+                </Text>
+              </View>
+            </Card>
+            <Text variant="micro" color="tertiary" align="center" numberOfLines={2}>
+              {t(`home.${a.subKey}`)}
+            </Text>
+          </View>
         ))}
       </View>
 
@@ -357,7 +371,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginTop: spacing.lg,
   },
-  tile: { flex: 1, borderRadius: radius.lg },
+  // The cell is the flex child of the row; the box inside it is only as tall
+  // as its own content. Captions of different lengths therefore no longer
+  // change the box height, only the cell's.
+  tileCell: { flex: 1, gap: spacing.xxs },
+  tile: { borderRadius: radius.lg },
   tileBadge: {
     position: 'absolute',
     top: -4,
@@ -371,12 +389,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tileBadgeText: { lineHeight: 14 },
+  // No `flex: 1`: the box is sized by its contents now rather than stretched
+  // to the tallest tile in the row.
   tileInner: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: spacing.xxs,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.xxs,
   },
   sectionHeader: {
