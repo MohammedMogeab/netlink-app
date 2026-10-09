@@ -119,6 +119,58 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
+      # Which Play track a tag feeds.
+      #
+      # Every tag used to go to `internal`, and internal testing is not closed
+      # testing. A personal developer account has to run a CLOSED test — 12
+      # testers, 14 continuous days — before it may even apply for production
+      # access, so the one track that gates launch was the one no tag could
+      # reach. See docs/CI-CD.md §4.
+      #
+      # The suffix decides, so the intent is in the tag and visible in `git
+      # tag` for ever:
+      #
+      #   v1.2.3-alpha.1   closed testing   the track that starts the 14 days
+      #   v1.2.3-beta.1    open testing
+      #   v1.2.3           internal         deliberately NOT production
+      #
+      # A bare tag stays on internal because production is a full rollout to
+      # everyone the moment it lands (status: completed below). That is not a
+      # thing to reach by typing a tag slightly wrong; promote from the console
+      # or run this workflow by hand with track=production.
+      - name: Choose the Play track
+        id: track
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            case "$GITHUB_REF_NAME" in
+              *-alpha*) track=alpha ;;
+              *-beta*)  track=beta ;;
+              *)        track=internal ;;
+            esac
+          else
+            track="${{ inputs.track }}"
+            [ -z "$track" ] && track=internal
+          fi
+          echo "name=$track" >> "$GITHUB_OUTPUT"
+          echo "Play track: $track"
+
+      # A build that talks to staging must never reach the production track.
+      #
+      # extra.apiBaseUrl is baked into the APK by expo-constants at build time,
+      # so this is the last place it can be checked — after that it is inside an
+      # artifact nobody will open. Closed and internal testing against staging
+      # is fine and is what we are doing today; production is not.
+      - name: Production must not ship a staging build
+        if: steps.track.outputs.name == 'production'
+        run: |
+          url="$(node -p "require('./app.json').expo.extra.apiBaseUrl")"
+          echo "apiBaseUrl: $url"
+          case "$url" in
+            *staging*|*localhost*|*127.0.0.1*)
+              echo "::error::Refusing to publish to production: the app points at $url"
+              exit 1 ;;
+          esac
+
       - run: npm ci
 
       - name: Stamp version into app.json
@@ -211,5 +263,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: cc.netlink.app
           releaseFiles: ${{ steps.artifacts.outputs.aab }}
-          track: ${{ inputs.track || 'internal' }}
+          track: ${{ steps.track.outputs.name }}
           status: completed
