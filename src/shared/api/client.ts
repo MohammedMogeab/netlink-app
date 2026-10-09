@@ -71,9 +71,15 @@ export const auth = {
    */
   async login(phone: string, password: string): Promise<AuthSession | OtpChallenge> {
     const device = await describeDevice();
+    // audience: 'app' says which front door this is. A session minted here can
+    // reach the customer and supplier routes and nothing else — so a staff or
+    // operator account is refused at sign-in with WRONG_CLIENT, and a token
+    // that ends up on a lost phone is worth nothing against the admin API.
+    // The server defaults to 'app' when it is absent, so this is explicit
+    // rather than load-bearing. Backend: internal/auth/audience.go.
     const result = await http.post<AuthSession | OtpChallenge>(
       '/auth/login',
-      { phone, password, device },
+      { phone, password, device, audience: 'app' },
       { anonymous: true },
     );
     if ('accessToken' in result) await saveTokens(result);
@@ -84,7 +90,7 @@ export const auth = {
     const device = await describeDevice();
     const session = await http.post<AuthSession>(
       '/auth/otp/verify',
-      { challengeId, code, device },
+      { challengeId, code, device, audience: 'app' },
       { anonymous: true },
     );
     await saveTokens(session);
