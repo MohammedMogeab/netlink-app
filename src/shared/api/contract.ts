@@ -86,6 +86,9 @@ export type ApiErrorCode =
   | 'CHALLENGE_NOT_FOUND'
   | 'TOKEN_EXPIRED'
   | 'ACCOUNT_SUSPENDED'
+  // The password was right, but this account does not belong in the app —
+  // a NetLink team or operator login. It signs in on the web instead.
+  | 'WRONG_CLIENT'
   // catalogue / ordering
   | 'PACKAGE_UNAVAILABLE'
   | 'QUOTE_EXPIRED'

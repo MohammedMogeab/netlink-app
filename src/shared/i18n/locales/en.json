@@ -395,6 +395,7 @@
     "OTP_THROTTLED": "Too many codes requested. Please wait a moment.",
     "CHALLENGE_NOT_FOUND": "That request expired. Please start again.",
     "ACCOUNT_SUSPENDED": "This account has been suspended. Contact support.",
+    "WRONG_CLIENT": "This account does not sign in to the app. It is a NetLink team or network-owner account — please use the website.",
     "PACKAGE_UNAVAILABLE": "That package is no longer available.",
     "QUOTE_EXPIRED": "The price has changed. Please check again.",
     "CODE_TAKEN": "That code is already taken. Try another.",
