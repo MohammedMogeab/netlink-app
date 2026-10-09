@@ -96,14 +96,35 @@ The Play Developer API cannot create an app, and it rejects the very first bundl
 package name. For `cc.netlink.app` you must, by hand, once:
 
 1. Play Console → **Create app** → name NetLink, app/game, free/paid, declarations.
-2. Fill the Dashboard tasks: privacy policy URL, app access (give Google test credentials —
-   `+967771234567`, any password, OTP `123456` — or they cannot get past sign-in), ads,
+2. Fill the Dashboard tasks: privacy policy URL, account deletion URL, app access, ads,
    content rating, target audience, data safety, store listing, countries.
 3. Run `release.yml` manually with **Upload the AAB to Google Play** off, download the
    `netlink-android-*` artifact, and upload that `.aab` to the **Internal testing** track
    through the console.
 
 After that upload lands, every later run can push on its own.
+
+### App access: the credentials have to be real ones
+
+This said to give Google `+967771234567`, any password, OTP `123456`. **Those are
+`mock-server`'s fixtures and they do not work.** The app ships pointing at a real backend
+(`extra.apiBaseUrl`), which rejects that number with `INVALID_CREDENTIALS` — verified by
+signing in with it.
+
+A reviewer who cannot sign in fails the app, and they cannot register their way in either:
+`SMS_PROVIDER` is unset on the server, so the OTP is written to the API container's log and
+never sent. Registration dead-ends at the six-digit screen for anybody outside the server.
+
+So **App access needs a real account on whatever backend the build points at**, created in
+advance and left alone. Sign-in needs only the phone and password — `POST /v1/auth/login`
+returns a session directly and asks for no OTP — so one working pair is enough.
+
+### The account deletion URL
+
+`https://netlinks.dev/delete-account`. It is a route in the brochure site, and the path also
+has to be in `site_routes` in the backend's `deploy/ansible/app.yml` or nginx never reaches
+the bundle and Google sees a 404. A missing page here blocks the release outright; it already
+did once.
 
 ### The 12-tester rule
 
@@ -125,8 +146,28 @@ git push origin v1.1.0
 ```
 
 The tag drives everything: `v1.1.0` → `versionName 1.1.0`, GitHub Release `v1.1.0` with the
-APK and AAB attached, and a Play upload to the **internal** track. A tag containing a hyphen
-(`v1.1.0-rc1`) is marked as a prerelease on GitHub.
+APK and AAB attached, and a Play upload. A tag containing a hyphen (`v1.1.0-rc1`) is marked
+as a prerelease on GitHub.
+
+**The suffix picks the Play track**, so the intent is in the tag and stays visible in
+`git tag` for ever:
+
+| Tag | Track | Use |
+|---|---|---|
+| `v1.1.0-alpha.1` | `alpha` | **closed testing** — the track the 12-tester rule needs |
+| `v1.1.0-beta.1` | `beta` | open testing |
+| `v1.1.0` | `internal` | internal testing |
+
+A bare tag deliberately does **not** reach production. `status: completed` means a
+production upload is a full rollout to everyone the moment it lands, and that should not be
+one mistyped character away. Promote from the console, or run the workflow by hand with
+`track: production`.
+
+A production run also refuses to publish a build whose `extra.apiBaseUrl` contains
+`staging`, `localhost` or `127.0.0.1`. That URL is baked into the APK by expo-constants at
+build time, so the workflow is the last place it can be caught before it is sealed inside an
+artifact nobody opens. Closed and internal testing against staging is fine and is what we do
+today.
 
 `versionCode` is the workflow **run number**, not the tag — Play only requires that it
 always increases, and a run number does that for free. Override it with the `version_code`
