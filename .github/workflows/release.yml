@@ -106,6 +106,25 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # A run that means to publish must not quietly not publish.
+      #
+      # The upload step is guarded on PLAY_SERVICE_ACCOUNT_JSON being non-empty,
+      # so without the secret the whole workflow goes green, attaches the AAB to
+      # a GitHub release, and never touches Play. The only symptom is an empty
+      # Play Console some time later, by which point the obvious conclusion is
+      # that the upload failed rather than that it never ran.
+      #
+      # Checked here rather than at the upload step so it costs seconds instead
+      # of a twenty-minute Android build.
+      - name: Publishing requires the Play service account
+        if: github.ref_type == 'tag' || inputs.publish_to_play
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::This run publishes to Google Play, but PLAY_SERVICE_ACCOUNT_JSON is not set. See docs/CI-CD.md §2.2. To build without publishing, run the workflow manually with 'Upload the AAB to Google Play' off."
+            exit 1
+          fi
+          echo "Play service account present."
+
       - name: Resolve version
         id: version
         run: |
