@@ -419,14 +419,15 @@
   "settings": {
     "title": "الإعدادات",
     "alerts": "التنبيهات",
-    "pushNotifications": "الإشعارات",
     "lowBalance": "تنبيه انخفاض الرصيد",
     "expiry": "تذكير انتهاء الصلاحية",
     "promotions": "العروض والتخفيضات",
     "security": "الأمان",
     "biometric": "الفتح بالبصمة",
     "changePassword": "تغيير كلمة المرور",
-    "preferences": "التفضيلات"
+    "preferences": "التفضيلات",
+    "lowBalanceHint": "عند اقتراب انتهاء بياناتك.",
+    "expiryHint": "قبل انتهاء حزمتك بأيام."
   },
   "account": {
     "changePhoto": "تغيير الصورة",
@@ -466,5 +467,18 @@
     "emptyBody": "ستظهر هنا المشتريات وتنبيهات الرصيد والتذكيرات.",
     "earlier": "سابقاً",
     "today": "اليوم"
+  },
+  "biometric": {
+    "prompt": "تأكيد هويتك",
+    "enablePrompt": "أكد هويتك لتفعيل هذا",
+    "lockedTitle": "مقفل",
+    "lockedBody": "افتح بالبصمة لرؤية رمزك ورصيدك.",
+    "unlock": "فتح",
+    "signOutInstead": "تسجيل الخروج بدلاً من ذلك",
+    "unavailableTitle": "لا يمكن استخدام هذا",
+    "unavailableBody": "هاتفك لا يستطيع التحقق من بصمتك الآن. سجّل الخروج ثم ادخل بكلمة المرور.",
+    "noHardware": "لا يوجد مستشعر بصمة في هذا الهاتف.",
+    "notEnrolled": "أضف بصمة في إعدادات هاتفك أولاً.",
+    "lockHint": "اطلب البصمة عند فتح التطبيق."
   }
 }
