@@ -71,10 +71,41 @@ export function greetingKey(date = new Date()): 'greetingMorning' | 'greetingAft
   return 'greetingEvening';
 }
 
-/** Yemen numbers normalised to E.164 (FR-CON-09). */
+/**
+ * Yemen numbers normalised to E.164 (FR-CON-09).
+ *
+ * ─── Why this has to be exact ────────────────────────────────────────────
+ *
+ * The server stores phone_e164 and hashes THAT for contact matching. If this
+ * produces a different string by one character, the hashes do not match, the
+ * supplier is told none of their contacts use NetLink, and nothing reports an
+ * error — the feature simply looks empty. So every shape a number can be
+ * written in has to land on the same output.
+ *
+ * The forms a real address book contains:
+ *
+ *     +967 771 234 567     international, spaced
+ *     00967771234567       international, old-style prefix
+ *     967771234567         country code, no plus
+ *     0771234567           national, trunk zero
+ *     771234567            bare
+ *
+ * The 00 case was missing and is the one that matters most here: a contact
+ * saved by dialling internationally keeps it, and stripping only a single
+ * leading zero left "0967..." which failed the length check and was silently
+ * dropped.
+ */
 export function toE164Yemen(input: string): string | null {
-  const digits = input.replace(/\D/g, '');
-  const national = digits.replace(/^967/, '').replace(/^0/, '');
-  if (national.length !== 9) return null;
-  return `+967${national}`;
+  let digits = input.replace(/\D/g, '');
+
+  // International prefixes, longest first. 00 before 0, or "00967..." loses
+  // one zero and then no longer looks like anything.
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('967')) digits = digits.slice(3);
+  else if (digits.startsWith('0')) digits = digits.slice(1);
+
+  // A Yemeni mobile number is nine digits and never starts with a zero.
+  if (digits.length !== 9 || digits.startsWith('0')) return null;
+
+  return `+967${digits}`;
 }
