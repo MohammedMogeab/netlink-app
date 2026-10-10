@@ -20,7 +20,10 @@
     "loading": "Loading…",
     "offline": "You are offline",
     "lastUpdated": "Updated {{time}}",
-    "currency": "$"
+    "currency": "$",
+    "couldNotLoad": "Could not load",
+    "couldNotLoadHint": "Check your connection and try again.",
+    "tryAgain": "Try again"
   },
   "onboarding": {
     "one": {

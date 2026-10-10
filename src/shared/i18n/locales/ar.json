@@ -20,7 +20,10 @@
     "loading": "جاري التحميل…",
     "offline": "أنت غير متصل",
     "lastUpdated": "آخر تحديث {{time}}",
-    "currency": "$"
+    "currency": "$",
+    "couldNotLoad": "تعذّر التحميل",
+    "couldNotLoadHint": "تحقق من اتصالك وحاول مرة أخرى.",
+    "tryAgain": "حاول مرة أخرى"
   },
   "onboarding": {
     "one": {

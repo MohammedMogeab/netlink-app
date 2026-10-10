@@ -5,7 +5,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
-import { Card, EmptyState, Logo, LogoLoader, Screen, Skeleton, Text } from '../../shared/ui';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Logo,
+  LogoLoader,
+  Screen,
+  Skeleton,
+  Text,
+} from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useSession } from '../../shared/store/session';
 import { useActivePlan, useTransactions, useUnreadCount } from '../../shared/data';
@@ -257,6 +266,10 @@ export function HomeScreen() {
             <Skeleton height={64} borderRadius={radius.lg} />
             <Skeleton height={64} borderRadius={radius.lg} />
           </>
+        ) : activity.isError ? (
+          <Card>
+            <ErrorState onRetry={() => void activity.refetch()} retrying={activity.isFetching} />
+          </Card>
         ) : transactions.length === 0 ? (
           <Card>
             <EmptyState
