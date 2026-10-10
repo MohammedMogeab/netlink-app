@@ -202,6 +202,26 @@ export interface ApiUser {
   businessName?: string;
   city?: string;
   createdAt: string;
+  /**
+   * What the customer asked to be told about.
+   *
+   * On the user because the app reads the profile on every cold start anyway.
+   * A separate settings call would be a second round trip that can fail on a
+   * bad connection, in an app whose customers are frequently on none at all.
+   *
+   * Not optional: false is the meaningful value, and an absent field would be
+   * indistinguishable from "off" and render as on.
+   */
+  alerts: AlertPreferences;
+}
+
+export interface AlertPreferences {
+  /** Warn when data is nearly gone. */
+  lowBalance: boolean;
+  /** Warn a few days before the plan ends. */
+  expiry: boolean;
+  /** Allow marketing in the bell. */
+  promotions: boolean;
 }
 
 export interface UpdateProfileRequest {
@@ -210,6 +230,11 @@ export interface UpdateProfileRequest {
   locale?: 'ar' | 'en';
   businessName?: string;
   city?: string;
+  /**
+   * Partial, like the rest of this request. Omitting it leaves all three
+   * alone — a screen that edits a name must not turn off somebody's warnings.
+   */
+  alerts?: Partial<AlertPreferences>;
 }
 
 export interface ApiDevice {

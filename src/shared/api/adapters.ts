@@ -66,6 +66,7 @@ export function toUser(dto: ApiUser): User {
     role: dto.role,
     businessName: dto.businessName,
     city: dto.city,
+    alerts: dto.alerts,
   };
 }
 
