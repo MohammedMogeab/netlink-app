@@ -419,14 +419,15 @@
   "settings": {
     "title": "Settings",
     "alerts": "Alerts",
-    "pushNotifications": "Push notifications",
     "lowBalance": "Low balance warnings",
     "expiry": "Expiry reminders",
     "promotions": "Offers and promotions",
     "security": "Security",
     "biometric": "Unlock with biometrics",
     "changePassword": "Change password",
-    "preferences": "Preferences"
+    "preferences": "Preferences",
+    "lowBalanceHint": "When your data is nearly finished.",
+    "expiryHint": "A few days before your plan ends."
   },
   "account": {
     "changePhoto": "Change photo",
@@ -466,5 +467,18 @@
     "emptyBody": "Purchases, balance warnings and reminders will appear here.",
     "earlier": "Earlier",
     "today": "Today"
+  },
+  "biometric": {
+    "prompt": "Confirm it is you",
+    "enablePrompt": "Confirm it is you to turn this on",
+    "lockedTitle": "Locked",
+    "lockedBody": "Unlock with your fingerprint to see your code and balance.",
+    "unlock": "Unlock",
+    "signOutInstead": "Sign out instead",
+    "unavailableTitle": "Cannot use this",
+    "unavailableBody": "Your phone cannot check your fingerprint right now. Sign out and sign back in with your password.",
+    "noHardware": "This phone has no fingerprint sensor.",
+    "notEnrolled": "Add a fingerprint in your phone's settings first.",
+    "lockHint": "Ask for your fingerprint when opening the app."
   }
 }

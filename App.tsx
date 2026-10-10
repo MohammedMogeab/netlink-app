@@ -21,6 +21,9 @@ import {
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
 
 import { colors } from './src/theme';
+import { LockScreen } from './src/features/auth/LockScreen';
+import { useAppLock } from './src/shared/auth/useAppLock';
+import { useSettings } from './src/shared/store/settings';
 import { initI18n } from './src/shared/i18n';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { queryClient } from './src/shared/data';
@@ -49,8 +52,32 @@ function Session() {
   return <RootNavigator />;
 }
 
+/**
+ * Covers the app while the biometric lock is engaged.
+ *
+ * Its own component so the lock state does not re-render the navigator on
+ * every AppState change — switching apps is frequent and remounting the
+ * whole tree for it would be visible.
+ */
+function AppLockGate() {
+  const { locked, unlock, checking, unavailable } = useAppLock();
+  if (!locked) return null;
+  return <LockScreen onRetry={() => void unlock()} checking={checking} unavailable={unavailable} />;
+}
+
 export default function App() {
   const [i18nReady, setI18nReady] = useState(false);
+
+  // Read the stored preferences once, at the root.
+  //
+  // Before this they were never read at all: every toggle on the Settings
+  // screen was useState, so the screen was decoration. The biometric lock in
+  // particular depends on this having run — useAppLock waits for `loaded`
+  // rather than acting on the default of false, or the app would flash into
+  // view before locking.
+  useEffect(() => {
+    void useSettings.getState().load();
+  }, []);
 
   // Loaded for their side effect only — see the note on onLayout below.
   useFonts({
@@ -86,6 +113,10 @@ export default function App() {
             <NavigationContainer theme={navTheme}>
               <Session />
             </NavigationContainer>
+            {/* Over the navigator, not inside it. A lock you navigate TO can
+                be navigated away from — by a deep link, by the Android back
+                button, by a stale navigation action still in flight. */}
+            <AppLockGate />
           </View>
         </QueryClientProvider>
       </SafeAreaProvider>

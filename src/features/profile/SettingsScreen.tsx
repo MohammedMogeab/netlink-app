@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import Constants from 'expo-constants';
@@ -7,21 +7,92 @@ import { colors, spacing } from '../../theme';
 import { Card, Screen, ScreenHeader, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import type { Language } from '../../shared/i18n';
+import { useSettings } from '../../shared/store/settings';
+import { authenticate, capability, type BiometricCapability } from '../../shared/auth/biometric';
 
-/** App preferences (SRS FR-PRF-05). Dark-only by design, so no theme toggle. */
+/**
+ * App preferences (SRS FR-PRF-05). Dark-only by design, so no theme toggle.
+ *
+ * ─── What this screen used to be ─────────────────────────────────────────
+ *
+ * Five toggles, every one of them `useState`. Nothing was saved and nothing
+ * read them: flip a switch, close the app, and it was back where it started.
+ * The screen looked finished and did nothing, which is the same failure as
+ * `query.data ?? []` elsewhere in this app and goes unreported for the same
+ * reason — there is nothing to see.
+ *
+ * The biometric one mattered most, because it is a claim about security. A
+ * customer turning it on believed their prepaid credit was behind a
+ * fingerprint. It was behind nothing.
+ *
+ * ─── Why there is no push toggle any more ────────────────────────────────
+ *
+ * There was one, and three sub-toggles under it. This app has no push
+ * notifications at all — no expo-notifications, nothing that produces the
+ * `pushToken` the API contract mentions. A master switch for a channel that
+ * does not exist is a promise we have no way to keep.
+ *
+ * The two alerts that remain are real: the server writes low-balance and
+ * expiry notifications to the bell, and these decide whether it does.
+ */
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const isRTL = useIsRTL();
 
-  const [push, setPush] = useState(true);
-  const [lowBalance, setLowBalance] = useState(true);
-  const [expiry, setExpiry] = useState(true);
-  const [promotions, setPromotions] = useState(false);
-  const [biometric, setBiometric] = useState(false);
+  const settings = useSettings();
+  const [bio, setBio] = useState<BiometricCapability | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Asked once, on mount. The answer can change — somebody can enrol a finger
+  // in system settings while this screen is open — but re-checking on every
+  // render would poll a native module for a value that moves once a year.
+  useEffect(() => {
+    let cancelled = false;
+    void capability().then((c) => {
+      if (!cancelled) setBio(c);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleLanguage = () => {
     const next: Language = i18n.language.startsWith('ar') ? 'en' : 'ar';
     void i18n.changeLanguage(next);
+  };
+
+  /**
+   * Turning the lock on asks for the fingerprint first.
+   *
+   * It proves the sensor works before anything depends on it, and it stops
+   * somebody enabling the lock on a handset they have borrowed — which would
+   * lock the owner out of their own app.
+   *
+   * Turning it OFF deliberately does not ask. Requiring a fingerprint to
+   * remove a lock you cannot satisfy is how a customer ends up stuck, and the
+   * phone's own lock screen is already between a stranger and this setting.
+   */
+  const toggleBiometric = async (next: boolean) => {
+    if (!next) {
+      settings.set('biometricLock', false);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const outcome = await authenticate(t('biometric.enablePrompt'));
+      if (outcome.ok) {
+        settings.set('biometricLock', true);
+        return;
+      }
+      if (outcome.reason === 'unavailable') {
+        Alert.alert(t('biometric.unavailableTitle'), t('biometric.unavailableBody'));
+      }
+      // A cancellation is not an error and gets no alert. They changed their
+      // mind; the switch simply stays where it was.
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -33,35 +104,26 @@ export function SettingsScreen() {
       </Text>
       <Card style={styles.group}>
         <ToggleRow
-          icon="notifications-outline"
-          label={t('settings.pushNotifications')}
-          value={push}
-          onChange={setPush}
-        />
-        <Separator />
-        {/* Sub-toggles are meaningless with push off, so they follow it. */}
-        <ToggleRow
           icon="battery-half-outline"
           label={t('settings.lowBalance')}
-          value={push && lowBalance}
-          disabled={!push}
-          onChange={setLowBalance}
+          hint={t('settings.lowBalanceHint')}
+          value={settings.lowBalanceAlerts}
+          onChange={(v) => settings.set('lowBalanceAlerts', v)}
         />
         <Separator />
         <ToggleRow
           icon="alarm-outline"
           label={t('settings.expiry')}
-          value={push && expiry}
-          disabled={!push}
-          onChange={setExpiry}
+          hint={t('settings.expiryHint')}
+          value={settings.expiryAlerts}
+          onChange={(v) => settings.set('expiryAlerts', v)}
         />
         <Separator />
         <ToggleRow
           icon="pricetag-outline"
           label={t('settings.promotions')}
-          value={push && promotions}
-          disabled={!push}
-          onChange={setPromotions}
+          value={settings.promotionAlerts}
+          onChange={(v) => settings.set('promotionAlerts', v)}
         />
       </Card>
 
@@ -91,11 +153,17 @@ export function SettingsScreen() {
         {t('settings.security')}
       </Text>
       <Card style={styles.group}>
+        {/* Disabled with a reason rather than hidden. "Add a fingerprint in
+            your phone's settings first" is something the customer can act on;
+            a missing row teaches them nothing, and a switch that silently
+            refuses to move teaches them the app is broken. */}
         <ToggleRow
           icon="finger-print-outline"
           label={t('settings.biometric')}
-          value={biometric}
-          onChange={setBiometric}
+          hint={biometricHint(bio, t)}
+          value={settings.biometricLock}
+          disabled={busy || bio === null || !bio.usable}
+          onChange={(v) => void toggleBiometric(v)}
         />
       </Card>
 
@@ -106,15 +174,27 @@ export function SettingsScreen() {
   );
 }
 
+function biometricHint(
+  bio: BiometricCapability | null,
+  t: (key: string) => string,
+): string | undefined {
+  if (bio === null) return undefined;
+  if (!bio.hasHardware) return t('biometric.noHardware');
+  if (!bio.isEnrolled) return t('biometric.notEnrolled');
+  return t('biometric.lockHint');
+}
+
 function ToggleRow({
   icon,
   label,
+  hint,
   value,
   onChange,
   disabled = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  hint?: string;
   value: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
@@ -129,9 +209,14 @@ function ToggleRow({
       ]}
     >
       <Ionicons name={icon} size={20} color={colors.text.secondary} />
-      <Text variant="body" style={styles.flex}>
-        {label}
-      </Text>
+      <View style={styles.flex}>
+        <Text variant="body">{label}</Text>
+        {hint ? (
+          <Text variant="micro" color="tertiary" style={styles.hint}>
+            {hint}
+          </Text>
+        ) : null}
+      </View>
       <Switch
         value={value}
         onValueChange={onChange}
@@ -153,6 +238,7 @@ const styles = StyleSheet.create({
   group: { paddingVertical: spacing.xxs },
   plain: { borderWidth: 0, backgroundColor: 'transparent', borderRadius: 0 },
   row: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  hint: { marginTop: 2 },
   disabled: { opacity: 0.45 },
   separator: { height: 1, backgroundColor: colors.border.subtle },
   version: { marginTop: spacing.xxl },

@@ -26,7 +26,6 @@
 module.exports = {
   preset: 'jest-expo',
 
-  setupFilesAfterEach: undefined,
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
 
   // Only our own code. node_modules is transformed by the preset's own
