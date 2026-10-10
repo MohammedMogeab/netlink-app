@@ -352,7 +352,10 @@
     "stockAfter": "Stock left",
     "confirmSend": "Confirm and send",
     "recipient": "Recipient",
-    "deliveredBy": "Delivered by"
+    "deliveredBy": "Delivered by",
+    "contactsBlocked": "Contact access is turned off for NetLink. Turn it on in your phone settings to use this.",
+    "contactsFailed": "Could not read your contacts. Check your connection and try again.",
+    "noContactsMatched": "No contacts yet. Add someone to your phone contacts, or type a number instead."
   },
   "support": {
     "title": "Help & Support",

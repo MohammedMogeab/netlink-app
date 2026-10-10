@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, toDistribution, toInventoryGroup } from '../api';
-import type { ContactMatchRequest, DistributeRequest, TopUpRequest } from '../api';
+import type {
+  ContactMatch,
+  ContactMatchRequest,
+  DistributeRequest,
+  TopUpRequest,
+} from '../api';
+import { batched, readContacts, type MatchedContact } from '../contacts/contacts';
 import { keys } from './keys';
 
 export function useSupplierSummary() {
@@ -120,5 +126,54 @@ export function useSupplierReport(from: string, to: string, granularity: 'day' |
 export function useMatchContacts() {
   return useMutation({
     mutationFn: (body: ContactMatchRequest) => api.supplier.matchContacts(body),
+  });
+}
+
+/**
+ * Read the address book, hash every number, and ask the server which of them
+ * have NetLink accounts.
+ *
+ * ─── Why this is a mutation and not a query ──────────────────────────────
+ *
+ * It has a side effect the customer must consciously cause: a permission
+ * prompt. A query runs on mount and on every refocus, which would mean the
+ * system dialog appearing because somebody navigated — exactly the behaviour
+ * that gets an app rejected for contact access.
+ *
+ * ─── Batched, because the server bounds the request ──────────────────────
+ *
+ * At most 500 hashes per call. A real address book is usually under that; a
+ * large one is split rather than refused, and the matches are merged.
+ */
+export function useSyncContacts() {
+  return useMutation({
+    mutationFn: async (): Promise<MatchedContact[]> => {
+      const contacts = await readContacts();
+      if (contacts.length === 0) return [];
+
+      const byHash = new Map(contacts.map((c) => [c.phoneHash, c]));
+      const known = new Map<string, ContactMatch>();
+
+      for (const group of batched(contacts)) {
+        const { matches } = await api.supplier.matchContacts({
+          phoneHashes: group.map((c) => c.phoneHash),
+        });
+        for (const m of matches) known.set(m.phoneHash, m);
+      }
+
+      // Merged back onto the device entries. The server answers about hashes
+      // and knows nothing else; the name and number stay here, which is the
+      // whole point of hashing them in the first place.
+      return [...byHash.values()].map((c) => {
+        const match = known.get(c.phoneHash);
+        return {
+          ...c,
+          isNetLinkUser: match?.isNetLinkUser ?? false,
+          // Only present when that customer allowed being named. Most will
+          // not have, so the address-book name is what is shown.
+          displayName: match?.displayName || c.name,
+        };
+      });
+    },
   });
 }

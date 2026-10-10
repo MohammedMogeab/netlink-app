@@ -10,13 +10,16 @@ import {
   ConfirmDialog,
   EmptyState,
   Input,
+  ErrorState,
+  Skeleton,
   Screen,
   ScreenHeader,
   StatusPill,
   Text,
 } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
-import { useSupplierCustomers } from '../../shared/data';
+import { useSyncContacts } from '../../shared/data';
+import { requestAccess as requestContactsAccess } from '../../shared/contacts/contacts';
 import type { Contact } from '../../types';
 
 /**
@@ -40,38 +43,62 @@ export function SupplierContactsScreen() {
 
   // Starts denied by design: nothing is read until the supplier opts in.
   const [granted, setGranted] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [query, setQuery] = useState('');
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
 
-  /**
-   * People this supplier has already sold to, searched server-side.
-   *
-   * Device address-book import is still to come: it needs `expo-contacts` to
-   * read names and numbers, and `expo-crypto` to SHA-256 them before they go
-   * anywhere — `POST /supplier/contacts/match` takes hashes only, and never
-   * raw numbers. Both require a native rebuild, so the screen ships with its
-   * permission gate in place and this as the working source.
-   */
-  const { data: customers = [] } = useSupplierCustomers(
-    granted ? query.trim() || undefined : undefined,
-  );
+  // The address book, read on this device and never uploaded. The server only
+  // ever sees SHA-256 digests — see shared/contacts/contacts.ts.
+  const sync = useSyncContacts();
 
   const results: Contact[] = useMemo(() => {
     if (!granted) return [];
-    return customers.map((c) => ({
-      localId: c.id,
-      displayName: c.name ?? c.phone,
-      phoneE164: c.phone,
-      isNetLinkUser: c.isNetLinkUser,
-    }));
-  }, [granted, customers]);
+    const q = query.trim().toLowerCase();
+    return (sync.data ?? [])
+      .filter(
+        (c) =>
+          q === '' ||
+          c.displayName.toLowerCase().includes(q) ||
+          c.phoneE164.includes(q),
+      )
+      .map((c) => ({
+        localId: c.id,
+        displayName: c.displayName,
+        phoneE164: c.phoneE164,
+        isNetLinkUser: c.isNetLinkUser,
+      }));
+  }, [granted, query, sync.data]);
 
-  const requestAccess = () => setGranted(true);
+  /**
+   * The prompt happens here and only here — on a tap, after the card above
+   * has explained why. A system dialog with no context is the one people
+   * deny, and on a second denial there is no way to ask again.
+   */
+  const requestAccess = async () => {
+    const outcome = await requestContactsAccess();
+    if (outcome === 'granted') {
+      setGranted(true);
+      sync.mutate();
+      return;
+    }
+    // Denied-for-good: the only route left is the phone's settings app, so
+    // say that instead of leaving a button that now does nothing.
+    setBlocked(outcome === 'unavailable');
+  };
 
+  /**
+   * Revoking clears what is on screen.
+   *
+   * Nothing was stored — the hashes are built, sent and dropped — so there is
+   * no file to delete. What this undoes is the app holding the address book
+   * in memory, and it stops the list being shown. The phone's own permission
+   * is revoked in its settings, which the message says.
+   */
   const revoke = () => {
     setGranted(false);
     setQuery('');
     setConfirmingRevoke(false);
+    sync.reset();
   };
 
   if (!granted) {
@@ -92,8 +119,19 @@ export function SupplierContactsScreen() {
               {t('supplier.contactsPermissionBody')}
             </Text>
 
+            {blocked && (
+              <Text variant="caption" color="danger" align="center" style={styles.explainerBody}>
+                {t('supplier.contactsBlocked')}
+              </Text>
+            )}
+
             <View style={styles.actions}>
-              <Button label={t('supplier.contactsAllow')} onPress={requestAccess} />
+              <Button
+                label={t('supplier.contactsAllow')}
+                onPress={() => void requestAccess()}
+                loading={sync.isPending}
+                disabled={blocked}
+              />
               {/* The feature must work without permission, so this is a real
                   path, not a dismissal. */}
               <Button
@@ -125,8 +163,14 @@ export function SupplierContactsScreen() {
         {t('supplier.contactsSynced', { count: results.length })}
       </Text>
 
-      {results.length === 0 ? (
-        <EmptyState icon="person-outline" title={t('supplier.noCustomers')} />
+      {sync.isPending && <Skeleton />}
+
+      {sync.isError && (
+        <ErrorState message={t('supplier.contactsFailed')} onRetry={() => sync.mutate()} />
+      )}
+
+      {!sync.isPending && !sync.isError && results.length === 0 ? (
+        <EmptyState icon="person-outline" title={t('supplier.noContactsMatched')} />
       ) : (
         <View style={styles.list}>
           {results.map((contact) => (

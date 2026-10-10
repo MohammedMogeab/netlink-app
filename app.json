@@ -37,7 +37,8 @@
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_WIFI_STATE",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.READ_CONTACTS"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -62,6 +63,12 @@
         }
       ],
       "./plugins/withReleaseSigning",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "NetLink uses your contacts only to let you pick who to send a code to. Numbers are matched on your phone and never uploaded."
+        }
+      ],
       "expo-asset"
     ],
     "extra": {
