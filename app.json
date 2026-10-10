@@ -61,7 +61,8 @@
           "backgroundColor": "#000000"
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-asset"
     ],
     "extra": {
       "apiBaseUrl": "https://api-staging.netlinks.dev/v1",

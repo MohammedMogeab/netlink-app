@@ -1,10 +1,85 @@
 import { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from 'i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, loadTokens, onAuthFailure, toUser } from '../api';
 import type { AuthSession, OtpChallenge, RegisterRequest } from '../api';
+import type { User } from '../../types';
 import { useSession } from '../store/session';
 import { queryClient } from './queryClient';
+
+/**
+ * The last profile we successfully read, kept so the app works with no
+ * network.
+ *
+ * ─── Why this exists ─────────────────────────────────────────────────────
+ *
+ * PRD section 6, on the hardest constraint in the product: "when fully
+ * offline, the customer must still be able to read the code they already paid
+ * for." A customer opens this app precisely BECAUSE they have no internet —
+ * standing at a captive portal, out of data.
+ *
+ * The session store is in-memory, so on a cold start the only persisted thing
+ * was the token pair. Restoring needed GET /me to answer, and if it could not
+ * — no signal, or our server down — the customer landed on Sign In holding
+ * valid tokens, and signing in needs the connection they do not have.
+ *
+ * useLastKnownCode already does this for the code itself. This is the same
+ * idea one level up: enough of the account to get past the door.
+ *
+ * ─── What it is not ──────────────────────────────────────────────────────
+ *
+ * Not authority. It is written only after the server has confirmed the
+ * session, it is erased the moment a token is rejected, and nothing privileged
+ * is decided from it — the role on it hides tabs, and every route that matters
+ * is checked on the server against the token.
+ */
+const CACHED_USER_KEY = 'netlink.session.user';
+
+/**
+ * Whether the server rejected the token, as opposed to failing to answer.
+ *
+ * Reads the status as well as the code because the two travel separately:
+ * ApiError carries both, and a caller constructing one by hand — a test, or a
+ * future wrapper — may set only one.
+ */
+function rejectedToken(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const e = error as { status?: number; code?: string };
+  return e.status === 401 || e.code === 'UNAUTHORIZED' || e.code === 'TOKEN_EXPIRED';
+}
+
+async function rememberUser(user: User): Promise<void> {
+  try {
+    await AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Best effort. Failing to cache must never fail a sign-in; the cost is
+    // that the next cold start without a network shows Sign In, which is
+    // exactly where we were before this existed.
+  }
+}
+
+async function forgetUser(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(CACHED_USER_KEY);
+  } catch {
+    // As above.
+  }
+}
+
+async function rememberedUser(): Promise<User | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CACHED_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as User;
+    // A shape check, not validation. The thing that can realistically be in
+    // here is a profile written by an older version of the app, and a missing
+    // id or role would crash a screen rather than degrade it.
+    return parsed && parsed.id && parsed.role ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Restores the session on launch and keeps the store in step with the token
@@ -24,14 +99,54 @@ export function useSessionBootstrap(): void {
     (async () => {
       try {
         const tokens = await loadTokens();
-        if (!tokens) return;
-        // Also proves the token still works; a rejected one clears itself in
-        // the http layer and trips the auth-failure listener below.
+        if (!tokens) {
+          // No tokens means no session, so a cached profile is stale by
+          // definition. Cleared rather than left behind, or signing out on one
+          // device and reinstalling on another shows the old name.
+          await forgetUser();
+          return;
+        }
+
+        // Also proves the token still works. A REJECTED one is handled
+        // elsewhere and deliberately: http.ts clears the tokens and fires the
+        // auth-failure listener below, which signs out and empties the cache.
         const profile = await api.me.profile();
-        if (!cancelled) signIn(toUser(profile));
+        if (cancelled) return;
+
+        const user = toUser(profile);
+        signIn(user);
+        void rememberUser(user);
       } catch (error) {
         if (__DEV__) console.warn('[netlink] session restore failed', error);
-        if (!cancelled) signOut();
+
+        // A rejected token is the one failure that really does end the
+        // session, and it must not reach the fallback below.
+        //
+        // http.ts already handles it — it clears the tokens and fires the
+        // auth-failure listener, which signs out and erases the cache — but
+        // that listener's erase is asynchronous and this catch is running at
+        // the same time. Without this check the two race, and the race is
+        // winnable by the wrong side: we would read the cache a moment before
+        // it is cleared and sign a rejected session back in.
+        //
+        // Found by a test that expected signing out and got a restored user.
+        if (rejectedToken(error)) {
+          if (!cancelled) signOut();
+          await forgetUser();
+          return;
+        }
+
+        // Everything else is a 500, a timeout, or no network at all. None of
+        // those mean the session is over, and this is an app opened from
+        // captive portals by people whose internet is unreliable — so fall
+        // back to who we last knew they were rather than showing Sign In,
+        // which needs the connection they have just demonstrated they do not
+        // have.
+        const cached = await rememberedUser();
+        if (cancelled) return;
+
+        if (cached) signIn(cached);
+        else signOut();
       } finally {
         if (!cancelled) setHydrated(true);
       }
@@ -42,10 +157,14 @@ export function useSessionBootstrap(): void {
     };
   }, [signIn, signOut, setHydrated]);
 
+  // A token the server rejected. The cached profile goes with it — it is a
+  // convenience for an unreachable network, never a way to stay signed in
+  // after being signed out.
   useEffect(
     () =>
       onAuthFailure(() => {
         signOut();
+        void forgetUser();
         queryClient.clear();
       }),
     [signOut],
@@ -77,7 +196,10 @@ export function useLogin() {
     mutationFn: ({ phone, password }: { phone: string; password: string }) =>
       api.auth.login(phone, password),
     onSuccess: (result) => {
-      if (!isChallenge(result)) signIn(toUser(result.user));
+      if (isChallenge(result)) return;
+      const user = toUser(result.user);
+      signIn(user);
+      void rememberUser(user);
     },
   });
 }
@@ -94,7 +216,11 @@ export function useVerifyOtp() {
   return useMutation({
     mutationFn: ({ challengeId, code }: { challengeId: string; code: string }) =>
       api.auth.verifyOtp(challengeId, code),
-    onSuccess: (session) => signIn(toUser(session.user)),
+    onSuccess: (session) => {
+      const user = toUser(session.user);
+      signIn(user);
+      void rememberUser(user);
+    },
   });
 }
 
@@ -123,6 +249,7 @@ export function useLogout() {
     // to be signed out, and the tokens are cleared locally regardless.
     onSettled: () => {
       signOut();
+      void forgetUser();
       client.clear();
     },
   });

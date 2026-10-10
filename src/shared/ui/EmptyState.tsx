@@ -14,7 +14,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({ icon, title, message, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} testID="empty-state">
       <View style={styles.iconRing}>
         <Ionicons name={icon} size={32} color={colors.brand.flame} />
       </View>
