@@ -26,6 +26,17 @@ jobs:
 
       - run: npm run typecheck
 
+      # Until this ran, the entire safety net for this app was the compiler.
+      # Two bugs shipped through that gap: useAuth signing the customer out on
+      # every launch, and `query.data ?? []` rendering thirty-six missing
+      # endpoints as empty screens rather than as errors. Both are tests now.
+      - run: npm test
+
+      # The lint script existed in package.json and did not work: there was no
+      # eslint.config.*, and eslint was not a dependency. It ran, failed, and
+      # nobody noticed, because nothing called it.
+      - run: npm run lint
+
   android-debug:
     # The native project is generated, not committed, so nothing else in the
     # repo would catch a prebuild or autolinking break. Only worth the ~10

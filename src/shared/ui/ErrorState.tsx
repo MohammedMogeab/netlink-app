@@ -34,7 +34,7 @@ export function ErrorState({ message, onRetry, retrying }: ErrorStateProps) {
   const { t } = useTranslation();
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} testID="error-state">
       <View style={styles.iconRing}>
         <Ionicons name="cloud-offline-outline" size={30} color={colors.status.warning} />
       </View>
