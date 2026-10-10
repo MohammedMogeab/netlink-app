@@ -14,6 +14,24 @@ interface Option {
   descKey: string;
 }
 
+/**
+ * ─── What choosing "Business" actually does ──────────────────────────────
+ *
+ * Nothing, as far as the account is concerned. The server clamps every
+ * registration to 'customer' and says so in as many words — internal/auth
+ * registration: "Registration always creates a customer. Always." An earlier
+ * version honoured the caller's choice precisely when they chose "supplier",
+ * so anybody could POST {"role":"supplier"} and be handed wholesale prices.
+ * It is now an admin action on an existing account, recorded in the audit log.
+ *
+ * That is the right rule. What was wrong was this screen not saying it: a
+ * customer picked Business, got a personal account, saw no supplier screens,
+ * and had nothing to tell them why.
+ *
+ * So the option stays — it is a real signal about who wants to sell, and
+ * removing it would throw that away — and the screen is honest about what
+ * happens next.
+ */
 const OPTIONS: Option[] = [
   { role: 'customer', icon: 'person', titleKey: 'personal', descKey: 'personalDesc' },
   { role: 'supplier', icon: 'briefcase', titleKey: 'business', descKey: 'businessDesc' },
@@ -64,6 +82,12 @@ export function RoleSelectScreen() {
             </Card>
           ))}
         </View>
+
+        {/* Said here rather than discovered later. Picking Business creates a
+            personal account; a member of the team turns it into a seller. */}
+        <Text variant="micro" color="tertiary" align="center" style={styles.businessNote}>
+          {t('auth.businessApproval')}
+        </Text>
       </View>
     </Screen>
   );
@@ -74,6 +98,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: 'center' },
   subtitle: { marginTop: spacing.xs, marginBottom: spacing.xxl },
   options: { gap: spacing.sm },
+  businessNote: { marginTop: spacing.lg, paddingHorizontal: spacing.md },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   optionIcon: {
     width: 52,

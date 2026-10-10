@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
+import type { Language } from '../i18n';
+
 /**
  * Preferences that survive closing the app.
  *
@@ -45,6 +47,20 @@ export interface Settings {
   /** Require a fingerprint or face to open the app. */
   biometricLock: boolean;
 
+  /**
+   * The language the customer CHOSE, or null to follow the phone.
+   *
+   * null is the important value and it is not the same as "en". The app
+   * detects the device language on launch — a handset in the Gulf gets
+   * Arabic, one in the USA gets English — and that detection must keep
+   * working on a phone whose owner has never opened Settings.
+   *
+   * Storing a chosen language is what stops the detection overriding somebody
+   * who disagreed with it. Before this, switching to Arabic lasted until the
+   * app was closed and the device won again, every single launch.
+   */
+  language: Language | null;
+
   /** Shown once. In-memory before this, so it was shown every launch. */
   hasSeenOnboarding: boolean;
 }
@@ -62,6 +78,9 @@ const DEFAULTS: Settings = {
 
   // Off. A lock the customer did not choose is a lock they cannot open.
   biometricLock: false,
+
+  // Follow the phone until told otherwise.
+  language: null,
 
   hasSeenOnboarding: false,
 };
@@ -104,7 +123,7 @@ export const useSettings = create<SettingsState>((setState, getState) => ({
   },
 
   set: (key, value) => {
-    setState({ [key]: value } as Pick<SettingsState, keyof Settings>);
+    setState({ [key]: value } as unknown as Partial<SettingsState>);
 
     // Written from the whole current state rather than merged into what is on
     // disk, because the store is the truth once it has loaded. Fire and
