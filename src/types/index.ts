@@ -23,6 +23,22 @@ export interface User {
   role: Role;
   businessName?: string;
   city?: string;
+
+  /**
+   * What the customer asked to be told about.
+   *
+   * Optional only because a profile cached by an older build of the app will
+   * not have it — see the session cache in useAuth. The Settings screen falls
+   * back to the stored defaults when it is absent rather than rendering three
+   * switches as off.
+   */
+  alerts?: AlertPreferences;
+}
+
+export interface AlertPreferences {
+  lowBalance: boolean;
+  expiry: boolean;
+  promotions: boolean;
 }
 
 export type PackageIconType = 'basic' | 'fast' | 'power' | 'mega';

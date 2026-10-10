@@ -428,7 +428,8 @@
     "changePassword": "تغيير كلمة المرور",
     "preferences": "التفضيلات",
     "lowBalanceHint": "عند اقتراب انتهاء بياناتك.",
-    "expiryHint": "قبل انتهاء حزمتك بأيام."
+    "expiryHint": "قبل انتهاء حزمتك بأيام.",
+    "alertsNotSaved": "تعذر الحفظ. تحقق من اتصالك وحاول مرة أخرى."
   },
   "account": {
     "changePhoto": "تغيير الصورة",

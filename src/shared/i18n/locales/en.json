@@ -428,7 +428,8 @@
     "changePassword": "Change password",
     "preferences": "Preferences",
     "lowBalanceHint": "When your data is nearly finished.",
-    "expiryHint": "A few days before your plan ends."
+    "expiryHint": "A few days before your plan ends.",
+    "alertsNotSaved": "Could not save that. Check your connection and try again."
   },
   "account": {
     "changePhoto": "Change photo",

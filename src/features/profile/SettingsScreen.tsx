@@ -8,6 +8,8 @@ import { Card, Screen, ScreenHeader, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import type { Language } from '../../shared/i18n';
 import { useSettings } from '../../shared/store/settings';
+import { useProfile, useUpdateProfile } from '../../shared/data/useMe';
+import type { AlertPreferences } from '../../types';
 import { authenticate, capability, type BiometricCapability } from '../../shared/auth/biometric';
 
 /**
@@ -40,8 +42,20 @@ export function SettingsScreen() {
   const isRTL = useIsRTL();
 
   const settings = useSettings();
+  const profile = useProfile();
+  const saveAlerts = useUpdateProfile();
+
   const [bio, setBio] = useState<BiometricCapability | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // The server's answer wins once it arrives. The device copy is what the
+  // screen renders before then, and on a cached profile from a build that
+  // predates the field — which would otherwise render three switches as off.
+  const alerts: AlertPreferences = profile.data?.alerts ?? {
+    lowBalance: settings.lowBalanceAlerts,
+    expiry: settings.expiryAlerts,
+    promotions: settings.promotionAlerts,
+  };
 
   // Asked once, on mount. The answer can change — somebody can enrol a finger
   // in system settings while this screen is open — but re-checking on every
@@ -55,6 +69,26 @@ export function SettingsScreen() {
       cancelled = true;
     };
   }, []);
+
+  /**
+   * Alerts live on the SERVER, not on this device.
+   *
+   * They decide what notice.sweep writes to the bell, so the server is the
+   * only place they can be true. Keeping them device-local was the shape of
+   * the original bug one step further along: the switch saved, survived a
+   * restart, and the thing doing the notifying still could not see it.
+   *
+   * Rendered from the profile with the device values as a fallback, so the
+   * screen still shows something sensible before the profile has loaded and
+   * on a build whose cached profile predates this field.
+   */
+  const setAlert = (key: keyof AlertPreferences, value: boolean) => {
+    // Written through so the switch moves immediately. react-query rolls this
+    // back by refetching if the request fails, and the error line above says
+    // so rather than leaving a switch that silently lies.
+    settings.set(deviceKeyFor(key), value);
+    saveAlerts.mutate({ alerts: { [key]: value } });
+  };
 
   /**
    * Saved as well as applied.
@@ -115,24 +149,32 @@ export function SettingsScreen() {
           icon="battery-half-outline"
           label={t('settings.lowBalance')}
           hint={t('settings.lowBalanceHint')}
-          value={settings.lowBalanceAlerts}
-          onChange={(v) => settings.set('lowBalanceAlerts', v)}
+          value={alerts.lowBalance}
+          disabled={saveAlerts.isPending}
+          onChange={(v) => setAlert('lowBalance', v)}
         />
         <Separator />
         <ToggleRow
           icon="alarm-outline"
           label={t('settings.expiry')}
           hint={t('settings.expiryHint')}
-          value={settings.expiryAlerts}
-          onChange={(v) => settings.set('expiryAlerts', v)}
+          value={alerts.expiry}
+          disabled={saveAlerts.isPending}
+          onChange={(v) => setAlert('expiry', v)}
         />
         <Separator />
         <ToggleRow
           icon="pricetag-outline"
           label={t('settings.promotions')}
-          value={settings.promotionAlerts}
-          onChange={(v) => settings.set('promotionAlerts', v)}
+          value={alerts.promotions}
+          disabled={saveAlerts.isPending}
+          onChange={(v) => setAlert('promotions', v)}
         />
+        {saveAlerts.isError && (
+          <Text variant="micro" color="danger" style={styles.hint}>
+            {t('settings.alertsNotSaved')}
+          </Text>
+        )}
       </Card>
 
       <Text variant="micro" color="tertiary" style={styles.groupLabel}>
@@ -180,6 +222,19 @@ export function SettingsScreen() {
       </Text>
     </Screen>
   );
+}
+
+// The device copy uses its own names, because it predates the server field
+// and renaming a stored key would silently reset everybody's preferences.
+function deviceKeyFor(key: keyof AlertPreferences) {
+  switch (key) {
+    case 'lowBalance':
+      return 'lowBalanceAlerts' as const;
+    case 'expiry':
+      return 'expiryAlerts' as const;
+    default:
+      return 'promotionAlerts' as const;
+  }
 }
 
 function biometricHint(
