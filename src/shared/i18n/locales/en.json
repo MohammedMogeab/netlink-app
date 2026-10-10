@@ -86,7 +86,8 @@
     "fair": "Fair",
     "strong": "Strong",
     "wrongCode": "That code is not correct",
-    "enterCode": "Verification code"
+    "enterCode": "Verification code",
+    "businessApproval": "Business accounts are approved by our team. You will start with a personal account and we will be in touch."
   },
   "home": {
     "tab": "Home",

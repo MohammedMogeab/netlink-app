@@ -56,9 +56,17 @@ export function SettingsScreen() {
     };
   }, []);
 
+  /**
+   * Saved as well as applied.
+   *
+   * Without the save this lasted until the app was closed: initI18n detects
+   * the device language on every launch, so a customer who chose Arabic on an
+   * English phone was overruled every single time they opened the app.
+   */
   const toggleLanguage = () => {
     const next: Language = i18n.language.startsWith('ar') ? 'en' : 'ar';
     void i18n.changeLanguage(next);
+    settings.set('language', next);
   };
 
   /**

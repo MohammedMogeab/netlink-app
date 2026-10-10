@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, gutter, radius, spacing } from '../../theme';
 import { Button, Screen, Text } from '../../shared/ui';
+import { useSettings } from '../../shared/store/settings';
 import { useSession } from '../../shared/store/session';
 
 interface Highlight {
@@ -37,11 +38,15 @@ export function OnboardingScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
   const completeOnboarding = useSession((s) => s.completeOnboarding);
+  // Persisted as well as set in memory. The session store is in-memory, so
+  // before this the onboarding carousel appeared on EVERY launch.
+  const rememberOnboarding = useSettings((s) => s.set);
 
   const isLast = page === PAGES.length - 1;
 
   const finish = () => {
     completeOnboarding();
+    rememberOnboarding('hasSeenOnboarding', true);
     navigation.navigate('Auth', { screen: 'RoleSelect' });
   };
 

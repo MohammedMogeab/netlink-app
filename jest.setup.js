@@ -10,8 +10,11 @@
 // expo-localization, which i18n's language detection calls at init.
 // No JavaScript implementation off-device; Arabic is the app's default, so
 // that is what the tests see.
+// jest.fn, not a plain arrow. A test about which language the app opens in
+// has to be able to say what the phone is set to, and a mock registered here
+// as a fixed function cannot be redirected from a test file.
 jest.mock('expo-localization', () => ({
-  getLocales: () => [{ languageCode: 'ar', languageTag: 'ar-YE' }],
+  getLocales: jest.fn(() => [{ languageCode: 'ar', languageTag: 'ar-YE' }]),
 }));
 
 // i18next for real, not mocked to echo the key.
