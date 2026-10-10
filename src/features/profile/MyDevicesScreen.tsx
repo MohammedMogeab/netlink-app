@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  ErrorState,
   IconChip,
   Screen,
   ScreenHeader,
@@ -33,7 +34,8 @@ const PLATFORM_ICON = {
 export function MyDevicesScreen() {
   const { t } = useTranslation();
   const isRTL = useIsRTL();
-  const { data: devices = [] } = useDevices();
+  const query = useDevices();
+  const devices = query.data ?? [];
   const signOutDevice = useSignOutDevice();
   const [pending, setPending] = useState<DeviceSession | null>(null);
 
@@ -41,6 +43,18 @@ export function MyDevicesScreen() {
     if (!pending) return;
     signOutDevice.mutate(pending.id, { onSettled: () => setPending(null) });
   };
+
+  // A failed read here used to show an empty list, which on this screen reads
+  // as "nothing else is signed in" — the single most reassuring thing it
+  // could say, and the one it had no basis for.
+  if (query.isError) {
+    return (
+      <Screen scroll edges={['top']}>
+        <ScreenHeader title={t('profile.myDevices')} />
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={['top']}>

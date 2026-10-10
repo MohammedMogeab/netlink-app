@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
-import { Card, EmptyState, IconChip, Screen, ScreenHeader, Skeleton, Text } from '../../shared/ui';
+import { Card, EmptyState,
+  ErrorState, IconChip, Screen, ScreenHeader, Skeleton, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import {
   useMarkAllNotificationsRead,
@@ -59,6 +60,18 @@ export function NotificationsScreen() {
             <Skeleton key={i} height={76} borderRadius={radius.lg} />
           ))}
         </View>
+      </Screen>
+    );
+  }
+
+  // Before the empty state, not after. A failed read used to fall straight
+  // through to "no notifications", which is a claim about the customer's data
+  // made on the strength of a request that never succeeded.
+  if (query.isError) {
+    return (
+      <Screen scroll edges={['top']}>
+        <ScreenHeader title={t('profile.notifications')} />
+        <ErrorState onRetry={() => void query.refetch()} retrying={query.isFetching} />
       </Screen>
     );
   }

@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Input,
   Screen,
   ScreenHeader,
@@ -73,6 +74,11 @@ export function SupportScreen() {
       <View style={styles.list}>
         {faqs.isPending ? (
           [0, 1, 2, 3].map((i) => <Skeleton key={i} height={56} />)
+        ) : faqs.isError ? (
+          // Checked before "no results": with the endpoint missing this
+          // screen showed a search-for-nothing empty state, which reads as
+          // "we have no answers for you" rather than "we could not ask".
+          <ErrorState onRetry={() => void faqs.refetch()} retrying={faqs.isFetching} />
         ) : results.length === 0 ? (
           <EmptyState
             icon="search-outline"

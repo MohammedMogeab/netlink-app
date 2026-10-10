@@ -11,6 +11,7 @@ export { Logo, type LogoProps } from './Logo';
 export { LogoLoader, type LogoLoaderProps } from './LogoLoader';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
 export { SuccessCelebration, type SuccessCelebrationProps } from './SuccessCelebration';
