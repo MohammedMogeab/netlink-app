@@ -54,3 +54,10 @@ api.log
 # editors
 .idea/
 .vscode/
+
+# Firebase. Not a password — Google ships it inside every Android app — but
+# keeping it out means the project id is not in a public repository and
+# rotating anything later is not a git-history problem. The EAS build reads it
+# from a secret instead; see docs/PUSH-SETUP.md.
+google-services.json
+GoogleService-Info.plist
