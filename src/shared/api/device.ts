@@ -14,7 +14,7 @@ let installationId: string | null = null;
  * device". Not in SecureStore on purpose — it is not a secret, and it should
  * survive a keystore reset so the device list does not fill with ghosts.
  */
-async function getInstallationId(): Promise<string> {
+export async function getInstallationId(): Promise<string> {
   if (installationId) return installationId;
   const existing = await AsyncStorage.getItem(KEY);
   if (existing) {

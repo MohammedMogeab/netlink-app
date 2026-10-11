@@ -135,6 +135,20 @@ export const me = {
   requestDeletion: (reason?: string) =>
     http.post<{ scheduledFor: string }>('/me/deletion-request', { reason }),
 
+  /**
+   * Register this phone for push, AFTER sign-in.
+   *
+   * Not sent with the sign-in itself: getting a token means asking for
+   * notification permission, and a system prompt before the customer knows
+   * what the app is, is the prompt people refuse. On Android 13 and later a
+   * refusal is close to permanent.
+   *
+   * An empty token turns push off for this device, which is how a customer
+   * revoking permission in their phone settings is reported.
+   */
+  setPushToken: (installationId: string, token: string) =>
+    http.put<{ ok: boolean }>('/me/push-token', { installationId, token }),
+
   devices: () => http.get<ApiDevice[]>('/me/devices'),
   signOutDevice: (deviceId: string) => http.delete<void>(`/me/devices/${deviceId}`),
 

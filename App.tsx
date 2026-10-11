@@ -24,6 +24,7 @@ import { colors } from './src/theme';
 import { LockScreen } from './src/features/auth/LockScreen';
 import { useAppLock } from './src/shared/auth/useAppLock';
 import { useSettings } from './src/shared/store/settings';
+import { usePushRegistration } from './src/shared/push/usePush';
 import { useSession } from './src/shared/store/session';
 import { initI18n } from './src/shared/i18n';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
@@ -50,6 +51,12 @@ const navTheme: Theme = {
  */
 function Session() {
   useSessionBootstrap();
+
+  // Registers this phone for push once somebody is signed in — never before,
+  // because the permission prompt on first open is the one people deny, and
+  // on Android 13+ a denial is close to permanent.
+  usePushRegistration();
+
   return <RootNavigator />;
 }
 
