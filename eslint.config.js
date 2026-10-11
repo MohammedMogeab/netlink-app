@@ -40,10 +40,21 @@ module.exports = defineConfig([
     },
   },
 
-  // Node, not React Native: the mock server, the build-time config plugins and
-  // the dev scripts. Buffer and process are real here and absent on a phone.
+  // Node, not React Native: the mock server, the build-time config plugins,
+  // the dev scripts and the Expo config itself. Buffer and process are real
+  // here and absent on a phone.
+  //
+  // app.config.js is in this list because it runs on whatever machine is
+  // building — a laptop or a CI runner — and never on a handset. It reads
+  // __dirname to find google-services.json next to itself, which is exactly
+  // the kind of thing this block exists to allow.
   {
-    files: ['mock-server/**/*.{js,mjs}', 'plugins/**/*.js', 'scripts/**/*.mjs'],
+    files: [
+      'app.config.js',
+      'mock-server/**/*.{js,mjs}',
+      'plugins/**/*.js',
+      'scripts/**/*.mjs',
+    ],
     languageOptions: {
       globals: {
         Buffer: 'readonly',
