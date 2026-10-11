@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -108,8 +110,26 @@ export function CustomPackageScreen() {
       {/* Tapping outside dismisses, as a sheet should. */}
       <Pressable style={styles.scrim} onPress={navigation.goBack} accessibilityRole="button" />
 
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap}>
-        <View style={styles.sheet}>
+      {/*
+        The keyboard used to sit on top of the sheet.
+
+        "اختر رمزك" is the last field, just above the pinned footer, so when
+        the keyboard opened it covered the input, the hint underneath it and
+        the price — and nothing moved. The customer was typing their access
+        code blind, with the preview of that code hidden behind the keys.
+
+        height, not padding, on Android: the sheet is bottom-anchored inside a
+        transparentModal, and padding pushes content down inside a container
+        that has not shrunk, which moves the field further under the keyboard
+        rather than out from under it. iOS wants padding for the same reason
+        reversed — there the view is resized for us.
+      */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.sheetWrap}
+      >
+        <SafeAreaView edges={['bottom']}>
+          <View style={styles.sheet}>
           <View style={styles.handle} />
 
           <View style={styles.titleBlock}>
@@ -121,7 +141,17 @@ export function CustomPackageScreen() {
             </Text>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+          {/*
+            keyboardShouldPersistTaps, or the first tap on anything while the
+            keyboard is open is swallowed to dismiss it. Changing the duration
+            after typing a code would need two taps, and the first one would
+            look like the button not working.
+          */}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.body}
+            keyboardShouldPersistTaps="handled"
+          >
             {/* ---- Data ---- */}
             <Text variant="captionStrong" color="secondary" style={styles.label}>
               {t('packages.chooseData')}
@@ -276,8 +306,9 @@ export function CustomPackageScreen() {
               disabled={!codeValid || codeTaken}
             />
           </View>
-        </View>
-      </SafeAreaView>
+          </View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
