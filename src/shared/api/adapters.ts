@@ -18,6 +18,7 @@ import type {
   InventoryGroup,
   NetworkSession,
   Package,
+  PackageIconType,
   PaymentMethod,
   Plan,
   Transaction,
@@ -70,6 +71,35 @@ export function toUser(dto: ApiUser): User {
   };
 }
 
+/**
+ * Every icon the screens know how to draw.
+ *
+ * Listed as data rather than inferred from the type, because the check below
+ * happens at runtime and the type does not exist then. If a fifth icon is ever
+ * added to PackageIconType and not added here, it degrades to `basic` — which
+ * is the right failure: a wifi symbol instead of the intended one, not a hole
+ * in the row.
+ */
+const ICON_TYPES: readonly PackageIconType[] = ['basic', 'fast', 'power', 'mega'];
+
+/**
+ * An icon the screens can always draw.
+ *
+ * The server omits iconType when the package has none, and every package on
+ * staging has none. PackagesScreen looked it up in a Record, got undefined,
+ * and rendered a chip with no glyph — an empty orange circle on every row,
+ * with no error anywhere.
+ *
+ * Defaulting here rather than at each use site means the app's own Package
+ * type can keep promising an icon, and a screen added next year cannot
+ * reintroduce the blank.
+ */
+function iconTypeOf(raw: string | undefined): PackageIconType {
+  return ICON_TYPES.includes(raw as PackageIconType)
+    ? (raw as PackageIconType)
+    : 'basic';
+}
+
 export function toPackage(dto: ApiPackage): Package {
   return {
     id: dto.id,
@@ -79,7 +109,7 @@ export function toPackage(dto: ApiPackage): Package {
     price: dto.price,
     wholesalePrice: dto.wholesalePrice,
     badge: dto.badge,
-    iconType: dto.iconType,
+    iconType: iconTypeOf(dto.iconType),
   };
 }
 

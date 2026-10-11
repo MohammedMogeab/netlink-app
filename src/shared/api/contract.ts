@@ -295,7 +295,21 @@ export interface ApiPackage {
   downloadBps: number;
   isActive: boolean;
   badge?: PackageBadge;
-  iconType: PackageIconType;
+
+  /**
+   * Optional, because the server sends it `omitempty` and a package created
+   * without one simply has no icon_type column value — which is every package
+   * on staging today.
+   *
+   * It was declared required here, and it is not. The screen read
+   * ICON[pkg.iconType], got undefined, and drew an icon chip with no glyph
+   * inside it: a plain orange circle, on every row. Nothing threw, because
+   * indexing a Record with undefined is not an error in TypeScript when the
+   * type says it cannot happen.
+   *
+   * toPackage() is what turns this back into a value the screens can rely on.
+   */
+  iconType?: PackageIconType;
   sortOrder: number;
 }
 
