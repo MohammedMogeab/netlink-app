@@ -125,6 +125,38 @@ jobs:
           fi
           echo "Play service account present."
 
+      # Push is not optional on a build that reaches a customer.
+      #
+      # google-services.json is gitignored, so it is never on the runner. Left
+      # out, app.config.js drops the googleServicesFile field and prebuild
+      # succeeds — and the result is an APK that installs, runs, and silently
+      # never receives a notification. No crash, no error in the log, nothing
+      # to search for. The first report is a customer saying they were cut off
+      # without warning, months later.
+      #
+      # So it is checked here, beside the keystore check and before twenty
+      # minutes of Gradle, and written out before prebuild reads it.
+      - name: Android push requires the Firebase config
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON_BASE64 is not set, so this build would ship with no push notifications at all. Add it as a repository secret: base64 -w0 google-services.json. See docs/PUSH-SETUP.md."
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > google-services.json
+
+          # Prove it decoded to the right thing before the build trusts it. A
+          # truncated or mis-pasted secret decodes to something, and the next
+          # sign of trouble would be MismatchSenderId on a real handset.
+          package=$(node -e "process.stdout.write(require('./google-services.json').client[0].client_info.android_client_info.package_name)")
+          expected=$(node -e "process.stdout.write(require('./app.json').expo.android.package)")
+          if [ "$package" != "$expected" ]; then
+            echo "::error::google-services.json is registered for '$package' but this app is '$expected'. Notifications would never arrive. Re-download it from the Firebase console for the right Android app."
+            exit 1
+          fi
+          echo "Firebase config present, registered for $package."
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+
       - name: Resolve version
         id: version
         run: |
