@@ -88,25 +88,41 @@ Add it to `.gitignore` if it is not already there:
 google-services.json
 ```
 
-Then tell `app.json` where it is. Under `expo.android`:
+Nothing to edit in `app.json`. `app.config.js` finds it: it uses
+`GOOGLE_SERVICES_JSON` if that points at a file, otherwise
+`./google-services.json` if it exists, otherwise it leaves the field off and
+says so. That last case is what lets CI generate the native project without
+holding a Firebase key.
 
-```json
-"googleServicesFile": "./google-services.json"
+**Then add it as a repository secret**, or every release ships with no push
+at all.
+
+This repository does **not** build with EAS — `.github/workflows/release.yml`
+runs `expo prebuild` and then Gradle, on a GitHub runner. So the file has to
+reach that runner the way the keystore does:
+
+```bash
+base64 -w0 google-services.json
 ```
 
-> **If you are building with EAS** (which the release workflow does), the file
-> is not on the build machine. Upload it as a secret instead:
->
-> ```bash
-> eas secret:create --scope project \
->   --name GOOGLE_SERVICES_JSON \
->   --type file \
->   --value ./google-services.json
-> ```
->
-> and set `"googleServicesFile": "$GOOGLE_SERVICES_JSON"` in `app.json`.
-> This is the route to use — it keeps the file out of the repository and off
-> every developer's laptop.
+On Windows, in PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("google-services.json"))
+```
+
+Copy the output into **Settings → Secrets and variables → Actions → New
+repository secret**, named exactly:
+
+```
+GOOGLE_SERVICES_JSON_BASE64
+```
+
+The release workflow decodes it before prebuild, and **refuses to build
+without it** — beside the keystore check, before twenty minutes of Gradle. It
+also checks that the package name inside the decoded file matches
+`expo.android.package`, because a half-pasted secret decodes to *something*
+and the next sign of trouble would be `MismatchSenderId` on a real handset.
 
 ---
 
@@ -170,11 +186,15 @@ Push does not work in Expo Go, and it does not work in a simulator. The code
 checks for a simulator and returns no token, so you will not waste time
 wondering.
 
-```bash
-eas build --platform android --profile preview
-```
+The build is the **Release** workflow in the Actions tab — `eas build` is not
+used here. Run it manually with "Upload the AAB to Google Play" **off**, and
+take the APK from the run's artifacts.
 
-Install the result on a real phone and sign in.
+Steps 3, 4 and 5 all have to be done first. The workflow will stop and tell
+you if step 3 was missed; it cannot see steps 4 and 5, and those two fail
+silently on the handset instead.
+
+Install it on a real phone and sign in.
 
 ---
 
