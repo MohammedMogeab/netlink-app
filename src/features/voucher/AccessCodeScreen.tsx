@@ -24,12 +24,18 @@ import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 import { formatDataLabel, formatDate } from '../../shared/utils/format';
 
 /**
- * The customer's access code.
+ * The customer's own access code.
  *
- * One code, not a wallet of them: topping up adds to the balance and issues a
- * replacement, so there is only ever one thing to remember. There is no
- * password either — the code is the whole credential, which is why it carries a
- * server-generated random suffix.
+ * Usually the only one. Topping up adds to the balance and issues a
+ * replacement rather than a second card, so there is one thing to remember.
+ * There is no password either — the code is the whole credential, which is
+ * why it carries a server-generated random suffix.
+ *
+ * "Usually" is doing real work there, and it used to say "always". An account
+ * can hold more than one card: a code bought for somebody else, and a voucher
+ * claimed from a supplier. GET /cards/active returns exactly one by design,
+ * so the others are not on this screen and cannot be — hence the link to
+ * MyCodes, which was the only way to reach them at all.
  */
 export function AccessCodeScreen() {
   const { t } = useTranslation();
@@ -80,6 +86,14 @@ export function AccessCodeScreen() {
           message={t('home.noPlanMessage')}
           actionLabel={t('home.buyPackage')}
           onAction={() => navigation.navigate('Packages')}
+        />
+        {/* Somebody handed a code has nothing to buy. Without this the empty
+            state is a dead end for exactly the people a gift is sent to. */}
+        <Button
+          label={t('voucher.addCode')}
+          variant="secondary"
+          icon={<Ionicons name="add-circle-outline" size={20} color={colors.text.primary} />}
+          onPress={() => navigation.navigate('AddCode')}
         />
       </Screen>
     );
@@ -175,6 +189,22 @@ export function AccessCodeScreen() {
           style={styles.rotateButton}
         />
       </Card>
+
+      {/*
+        The way out of the one-card view.
+
+        This screen reads GET /cards/active, which returns a single card by
+        design. A customer who bought a code for his brother, or claimed a
+        voucher, holds more than one — and before this link the others were
+        unreachable: shown once on the success screen and never again.
+      */}
+      <Button
+        label={t('voucher.myCodes')}
+        variant="secondary"
+        icon={<Ionicons name="albums-outline" size={20} color={colors.text.primary} />}
+        onPress={() => navigation.navigate('MyCodes')}
+        style={styles.howTo}
+      />
 
       <Button
         label={t('voucher.howToConnect')}

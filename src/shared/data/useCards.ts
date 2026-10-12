@@ -97,8 +97,12 @@ export function useClaimCard() {
 
   return useMutation({
     mutationFn: (loginId: string) => api.cards.claim(loginId),
-    onSuccess: (card) => {
-      void rememberCode(card);
+    // `card`, not the result itself. The server answers `{ card, alsoHeld }`,
+    // and this read `.loginId` straight off the envelope — undefined, which
+    // AsyncStorage.setItem refuses because it is not a string. A claim that
+    // succeeded on the server threw on the way back.
+    onSuccess: (result) => {
+      void rememberCode(result.card);
       client.invalidateQueries({ queryKey: keys.cards.all });
     },
   });

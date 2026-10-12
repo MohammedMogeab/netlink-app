@@ -37,6 +37,8 @@ import { CheckoutScreen } from '../../features/checkout/CheckoutScreen';
 import { PaymentProcessingScreen } from '../../features/checkout/PaymentProcessingScreen';
 import { PurchaseSuccessScreen } from '../../features/checkout/PurchaseSuccessScreen';
 import { AccessCodeScreen } from '../../features/voucher/AccessCodeScreen';
+import { MyCodesScreen } from '../../features/voucher/MyCodesScreen';
+import { AddCodeScreen } from '../../features/voucher/AddCodeScreen';
 import { HowToConnectScreen } from '../../features/voucher/HowToConnectScreen';
 import { SupportScreen } from '../../features/support/SupportScreen';
 import { ContactSupportScreen } from '../../features/support/ContactSupportScreen';
@@ -138,6 +140,8 @@ export function RootNavigator() {
             options={{ gestureEnabled: false, animation: 'fade' }}
           />
           <RootStack.Screen name="AccessCode" component={AccessCodeScreen} />
+          <RootStack.Screen name="MyCodes" component={MyCodesScreen} />
+          <RootStack.Screen name="AddCode" component={AddCodeScreen} />
           <RootStack.Screen name="HowToConnect" component={HowToConnectScreen} />
           <RootStack.Screen name="Transactions" component={TransactionsScreen} />
           <RootStack.Screen name="TransactionDetail" component={TransactionDetailScreen} />

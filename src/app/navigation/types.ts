@@ -39,6 +39,10 @@ export type RootStackParamList = {
   PaymentProcessing: { pkg: Package; methodId: string; orderId: string };
   PurchaseSuccess: { pkg: Package; orderId: string };
   AccessCode: undefined;
+  /** Every code on the account, including ones bought for other people. */
+  MyCodes: undefined;
+  /** Claiming a code somebody else bought: a supplier voucher, or a gift. */
+  AddCode: undefined;
   HowToConnect: undefined;
   Transactions: undefined;
   TransactionDetail: { tx: Transaction };

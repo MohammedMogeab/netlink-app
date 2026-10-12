@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
@@ -40,6 +40,10 @@ export function PurchaseSuccessScreen() {
   /** A top-up replaces the code, and the customer has to be told here. */
   const replaced = order?.replacedLoginId;
 
+  const share = () => {
+    void Share.share({ message: `${t('voucher.yourCode')}: ${code}` });
+  };
+
   const copy = async () => {
     await Clipboard.setStringAsync(code);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -50,9 +54,30 @@ export function PurchaseSuccessScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.body}>
+        {/*
+          Three outcomes, not two.
+
+          A gift is the one case where "here is your new code" is actively
+          wrong: the code on this screen is deliberately not the buyer's, it
+          was not added to his balance, and the only thing left to do with it
+          is send it to the person he bought it for. Telling him it is his
+          would be the last chance to explain, spent saying the opposite.
+        */}
         <SuccessCelebration
-          title={order?.isTopUp ? t('checkout.topUpTitle') : t('checkout.successTitle')}
-          message={order?.isTopUp ? t('checkout.topUpBody') : t('checkout.successBody')}
+          title={
+            order?.isTopUp
+              ? t('checkout.topUpTitle')
+              : order?.forSomeoneElse
+                ? t('checkout.giftSuccessTitle')
+                : t('checkout.successTitle')
+          }
+          message={
+            order?.isTopUp
+              ? t('checkout.topUpBody')
+              : order?.forSomeoneElse
+                ? t('checkout.giftSuccessBody')
+                : t('checkout.successBody')
+          }
         />
 
         <Animated.View entering={FadeInDown.delay(200)} style={styles.full}>
@@ -110,7 +135,17 @@ export function PurchaseSuccessScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Button label={t('voucher.howToConnect')} onPress={() => navigation.navigate('HowToConnect')} />
+        {/*
+          A gift has a different next step, so it gets a different first
+          button. "How to connect" is advice for somebody about to use the
+          code; the buyer of a gift is not that person, and the one thing he
+          has left to do is get the code to the person who is.
+        */}
+        {order?.forSomeoneElse ? (
+          <Button label={t('voucher.shareCode')} onPress={share} disabled={!code} />
+        ) : (
+          <Button label={t('voucher.howToConnect')} onPress={() => navigation.navigate('HowToConnect')} />
+        )}
         <Button
           label={t('common.close')}
           variant="secondary"

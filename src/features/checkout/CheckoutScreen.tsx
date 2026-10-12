@@ -173,6 +173,14 @@ export function CheckoutScreen() {
               icon="duplicate-outline"
               title={t('checkout.separateCode')}
               detail={t('checkout.separateCodeDetail')}
+              // Not a warning — a consequence worth knowing, and the reason
+              // the row is worth choosing. A gift code can be claimed into
+              // the other person's own app, so they see the balance and get
+              // the low-balance warning themselves instead of asking the
+              // buyer every time. Shown on the selected row only, like the
+              // top-up warning above, so the screen says one thing at a time.
+              warning={t('checkout.separateCodeClaimable')}
+              warningTone="info"
             />
           </View>
         </>
@@ -243,6 +251,7 @@ function ChoiceRow({
   title,
   detail,
   warning,
+  warningTone = 'warning',
 }: {
   selected: boolean;
   onSelect: () => void;
@@ -250,8 +259,16 @@ function ChoiceRow({
   title: string;
   detail: string;
   warning?: string;
+  /**
+   * Both rows have something to say once chosen, and they are not the same
+   * kind of thing. One is a cost — your code stops working. The other is a
+   * capability — they can hold this in their own app. Drawing both in amber
+   * would teach the customer to read past the amber one that matters.
+   */
+  warningTone?: 'warning' | 'info';
 }) {
   const isRTL = useIsRTL();
+  const noteColor = warningTone === 'info' ? colors.text.secondary : colors.status.warning;
 
   return (
     <Card
@@ -275,8 +292,16 @@ function ChoiceRow({
             <View
               style={[styles.warningRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
-              <Ionicons name="alert-circle" size={13} color={colors.status.warning} />
-              <Text variant="micro" color="warning" style={styles.flex}>
+              <Ionicons
+                name={warningTone === 'info' ? 'information-circle' : 'alert-circle'}
+                size={13}
+                color={noteColor}
+              />
+              <Text
+                variant="micro"
+                color={warningTone === 'info' ? 'secondary' : 'warning'}
+                style={styles.flex}
+              >
                 {warning}
               </Text>
             </View>
