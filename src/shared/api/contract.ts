@@ -429,6 +429,27 @@ export interface CreateOrderRequest {
    * otherwise if a card is issued between the preview and the order.
    */
   topUpCardId?: string;
+
+  /**
+   * This purchase is a gift: a code for somebody else, not for the buyer.
+   *
+   * Deliberately NOT the inverse of `topUp`. "Do not add this to my balance"
+   * and "this is for my brother" are different statements, and a customer
+   * buying a second code for a second handset of his own means the first
+   * without meaning the second.
+   *
+   * Two things on the server depend on it, and neither is reversible by the
+   * app afterwards:
+   *
+   *  - the card is sorted last by GET /v1/cards/active, so it can never show
+   *    up on the buyer's Home screen as his own code. Without the flag it
+   *    did: his own card sits at `unused` until he first connects, the gift
+   *    is newer, and the newest unused card won.
+   *  - whoever holds the code can claim it into their own account, the same
+   *    way a supplier's paper voucher works. An ordinary card cannot be
+   *    claimed off its owner, which is why this must not be sent by default.
+   */
+  forSomeoneElse?: boolean;
   /** Gifting / diaspora: deliver to someone else. */
   recipient?: OrderRecipient;
   /**
@@ -494,6 +515,13 @@ export interface ApiOrder {
   replacedLoginId?: string;
   /** True when the balance carried over rather than starting fresh. */
   isTopUp?: boolean;
+  /**
+   * True when the buyer said this code is for somebody else.
+   *
+   * Read by the success screen, which otherwise tells a customer "this is
+   * your new code" while showing him one that is deliberately not his.
+   */
+  forSomeoneElse?: boolean;
   /** Present on `failed`; one of the payment ApiErrorCodes. */
   failureCode?: ApiErrorCode;
   failureMessage?: string;
@@ -555,6 +583,15 @@ export interface ApiCard {
   replacesLoginId?: string;
   /** Set on a `replaced` card, pointing at its successor. */
   replacedByCardId?: string;
+  /**
+   * The owner bought this code for somebody else.
+   *
+   * Always sent, never omitted — the server has no `omitempty` on it for the
+   * reason `iconType` taught us: a false that vanishes from the JSON reads as
+   * `undefined`, and the list of codes would quietly stop labelling which one
+   * is the customer's own.
+   */
+  forSomeoneElse?: boolean;
   createdAt: string;
 }
 

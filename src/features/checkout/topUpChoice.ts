@@ -27,6 +27,17 @@ export interface Choice {
   addingToBalance: boolean;
 
   /**
+   * The customer was offered the choice and picked "a separate code, for
+   * someone else".
+   *
+   * Not derivable from `addingToBalance`. A first purchase is also not adding
+   * to a balance — there is no balance — and it is not a gift. Sending one
+   * for the other would mark every customer's first card as claimable by
+   * anybody who learned the code.
+   */
+  forSomeoneElse: boolean;
+
+  /**
    * The card they were shown a total for, or null if they hold none.
    *
    * Null is not an edge case to tidy away: it is every first purchase.
@@ -49,6 +60,13 @@ export function toOrderRequest(choice: Choice): CreateOrderRequest {
   if (choice.addingToBalance && choice.cardId) {
     req.topUp = true;
     req.topUpCardId = choice.cardId;
+  } else if (choice.forSomeoneElse) {
+    // Only on the else branch, so the two can never both be sent. The server
+    // drops the gift flag when a top-up is present anyway — orders.Create
+    // does `req.ForSomeoneElse && !req.TopUp` — but a request that states two
+    // contradictory things and relies on the far end to pick is a request
+    // that will eventually be read by something that picks differently.
+    req.forSomeoneElse = true;
   }
 
   // Note what is NOT here: `topUp: false`. The server defaults it, and saying
