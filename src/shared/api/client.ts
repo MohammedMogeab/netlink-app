@@ -228,11 +228,28 @@ export const cards = {
   active: () => http.get<{ card: ApiCard | null; usage: ApiCardUsage | null }>('/cards/active'),
 
   /**
-   * Adds a voucher someone else bought — the diaspora and supplier-SMS case.
-   * If the customer already has a code, the voucher's balance is added to it
-   * rather than leaving them juggling two.
+   * Adds a code somebody else bought — the supplier-SMS case, and a code
+   * bought as a gift.
+   *
+   * ─── The response is an envelope, and was typed as a card ────────────
+   *
+   * The server answers `{ card, alsoHeld? }`, never a bare card. Typed as
+   * ApiCard this compiled, and `useClaimCard` then read `.loginId` off the
+   * envelope and got undefined — which it handed to AsyncStorage.setItem,
+   * where undefined is not a string. A successful claim would have thrown
+   * on its way out.
+   *
+   * ─── And the balances are NOT merged ─────────────────────────────────
+   *
+   * This comment used to promise they were: "the voucher's balance is added
+   * to it rather than leaving them juggling two." The server deliberately
+   * does the opposite, and store.Cards.Claim gives the reason — merging has
+   * to kill one of the two codes, and the one it kills may be written on a
+   * piece of paper somebody is holding. `alsoHeld` is how it tells us how
+   * many codes the account now has, so the app can say so.
    */
-  claim: (loginId: string) => http.post<ApiCard>('/cards/claim', { loginId }),
+  claim: (loginId: string) =>
+    http.post<{ card: ApiCard; alsoHeld?: number }>('/cards/claim', { loginId }),
 
   /**
    * Issues a new code for the same card, keeping its balance, usage and

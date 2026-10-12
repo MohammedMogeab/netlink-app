@@ -187,7 +187,10 @@
     "addToBalanceDetail": "{{have}} + {{bought}} = {{total}} on one code",
     "codeWillChange": "Your code will change. The old one stops working.",
     "separateCode": "Give me a separate code",
-    "separateCodeDetail": "A new code of its own, for someone else"
+    "separateCodeDetail": "A new code of its own, for someone else",
+    "separateCodeClaimable": "They can add this code to their own NetLink app and see the balance themselves.",
+    "giftSuccessTitle": "Code ready to send",
+    "giftSuccessBody": "This code is for the person you bought it for. Send it to them — it is not added to your own balance."
   },
   "voucher": {
     "title": "Your NetLink Access",
@@ -214,7 +217,20 @@
     "rotateTitle": "Change my code",
     "rotateBody": "If someone else has your code, replace it. Your balance and validity stay the same.",
     "rotateAction": "Get a new code",
-    "rotateConfirm": "Your current code will stop working immediately, and anyone using it will be disconnected. Your balance is not affected."
+    "rotateConfirm": "Your current code will stop working immediately, and anyone using it will be disconnected. Your balance is not affected.",
+    "myCodes": "My codes",
+    "myCodesSubtitle": "Every code on this account, including the ones you bought for other people.",
+    "giftLabel": "For someone else",
+    "mineLabel": "Yours",
+    "seeAllCodes": "See all my codes",
+    "noCodesYet": "You have no codes yet",
+    "codeCount": "{{count}} codes",
+    "addCode": "Add a code",
+    "addCodeBody": "Somebody sent you a code? Add it here and it becomes yours, with its own balance.",
+    "addCodePlaceholder": "NL…",
+    "addCodeAction": "Add it to my account",
+    "addCodeDone": "That code is yours now.",
+    "addCodeAlsoHeld": "You now hold {{count}} codes. Each one keeps its own balance and its own expiry."
   },
   "connect": {
     "title": "Connect",
