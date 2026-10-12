@@ -181,7 +181,13 @@
     "topUpTitle": "Balance topped up",
     "topUpBody": "Your data has been added and you have a new code.",
     "codeReplacedTitle": "Your code has changed",
-    "codeReplacedBody": "{{old}} no longer works. Use the new code above."
+    "codeReplacedBody": "{{old}} no longer works. Use the new code above.",
+    "whereTo": "Where should this go?",
+    "addToBalance": "Add to my balance",
+    "addToBalanceDetail": "{{have}} + {{bought}} = {{total}} on one code",
+    "codeWillChange": "Your code will change. The old one stops working.",
+    "separateCode": "Give me a separate code",
+    "separateCodeDetail": "A new code of its own, for someone else"
   },
   "voucher": {
     "title": "Your NetLink Access",
