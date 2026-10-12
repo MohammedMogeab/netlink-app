@@ -403,6 +403,32 @@ export interface CreateOrderRequest {
    * empty and stored the order with no payment method at all.
    */
   paymentMethod: string;
+
+  /**
+   * Add this purchase to a card the customer already holds, instead of
+   * issuing a separate one.
+   *
+   * These two were missing, and the server has read them since the order
+   * handler was written. Absent from this interface, no screen could send
+   * them even by accident, so `topUp` defaulted to false on every order ever
+   * placed — and every purchase produced a new card with a new code.
+   *
+   * It is not theoretical. One test account has nine cards and 6.5 GB
+   * stranded across seven unused codes, because the Home screen's "شحن رصيد"
+   * button went through this request and the request could not say so.
+   */
+  topUp?: boolean;
+
+  /**
+   * Which card to add to. Optional: the server picks the active card, or the
+   * newest unused one, by exactly the rule GET /v1/cards/active uses.
+   *
+   * Sent anyway, and deliberately. The customer is shown "700 MB + 1 GB =
+   * 1.7 GB" for one specific card; naming it means they cannot be shown one
+   * card's total and have a different card topped up, which is possible
+   * otherwise if a card is issued between the preview and the order.
+   */
+  topUpCardId?: string;
   /** Gifting / diaspora: deliver to someone else. */
   recipient?: OrderRecipient;
   /**

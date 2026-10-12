@@ -181,7 +181,13 @@
     "topUpTitle": "تم شحن الرصيد",
     "topUpBody": "تمت إضافة بياناتك ولديك رمز جديد.",
     "codeReplacedTitle": "تغيّر رمزك",
-    "codeReplacedBody": "{{old}} لم يعد يعمل. استخدم الرمز الجديد أعلاه."
+    "codeReplacedBody": "{{old}} لم يعد يعمل. استخدم الرمز الجديد أعلاه.",
+    "whereTo": "أين تضيفها؟",
+    "addToBalance": "أضفها إلى رصيدي",
+    "addToBalanceDetail": "{{have}} + {{bought}} = {{total}} على رمز واحد",
+    "codeWillChange": "سيتغيّر رمزك، ولن يعمل القديم بعد ذلك.",
+    "separateCode": "أعطني رمزاً منفصلاً",
+    "separateCodeDetail": "رمز جديد خاص به، لشخص آخر"
   },
   "voucher": {
     "title": "رمز الدخول الخاص بك",

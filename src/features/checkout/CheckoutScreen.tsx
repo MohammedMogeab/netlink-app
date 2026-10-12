@@ -6,9 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
 import { Button, Card, IconChip, Screen, ScreenHeader, Skeleton, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
-import { useCreateOrder, usePaymentMethods } from '../../shared/data';
+import { useActivePlan, useCreateOrder, usePaymentMethods } from '../../shared/data';
 import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 import { formatDataLabel, formatMoney } from '../../shared/utils/format';
+import { toOrderRequest } from './topUpChoice';
 import type { RootStackParamList } from '../../app/navigation/types';
 import type { PaymentMethod } from '../../types';
 
@@ -31,6 +32,35 @@ export function CheckoutScreen() {
   const createOrder = useCreateOrder();
   const messageFor = useErrorMessage();
 
+  /**
+   * The card this purchase would be added to, if the customer wants that.
+   *
+   * GET /v1/cards/active and the server's CardForTopUp pick by the same rule —
+   * `status IN ('active','unused')`, active first, then newest — so what is
+   * previewed here is what gets topped up. They cannot disagree.
+   *
+   * A quote order is excluded: a custom package is a thing the customer
+   * designed, with its own code they chose, and folding it into an existing
+   * card would throw that code away.
+   */
+  const { plan } = useActivePlan();
+  const canTopUp = !params.quoteId && plan != null;
+
+  /**
+   * Default: add to the balance they already have.
+   *
+   * This whole screen could send topUp before today and never did — the field
+   * was missing from CreateOrderRequest, so every purchase silently started a
+   * separate card. One test account ended up with nine codes and 6.5 GB spread
+   * across seven of them, none reachable without logging out and back in.
+   *
+   * So the default is the thing the Home button already promises, and a
+   * separate code is one tap away for the real case that needs it: buying for
+   * somebody else.
+   */
+  const [topUp, setTopUp] = useState(true);
+  const addingToBalance = canTopUp && topUp;
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const available = (methods.data ?? []).filter((m) => m.enabled);
   // Falls back to the first enabled provider, since which providers are live is
@@ -48,7 +78,12 @@ export function CheckoutScreen() {
       // order was created with an empty payment method and no error anywhere.
       params.quoteId
         ? { quoteId: params.quoteId, paymentMethod: methodId }
-        : { packageId: pkg.id, paymentMethod: methodId },
+        : toOrderRequest({
+            packageId: pkg.id,
+            paymentMethod: methodId,
+            addingToBalance,
+            cardId: plan?.id ?? null,
+          }),
       {
         onSuccess: (order) =>
           navigation.navigate('PaymentProcessing', { pkg, methodId, orderId: order.id }),
@@ -96,6 +131,48 @@ export function CheckoutScreen() {
           </Text>
         </View>
       </Card>
+
+      {/*
+        Only when there is really a card to add to. A customer buying their
+        first package has no choice to make, and showing one would be asking
+        a question with one answer.
+      */}
+      {canTopUp && plan ? (
+        <>
+          <Text variant="h3" style={styles.sectionTitle}>
+            {t('checkout.whereTo')}
+          </Text>
+
+          <View style={styles.methods}>
+            <ChoiceRow
+              selected={topUp}
+              onSelect={() => setTopUp(true)}
+              icon="add-circle-outline"
+              title={t('checkout.addToBalance')}
+              detail={t('checkout.addToBalanceDetail', {
+                have: formatDataLabel(plan.dataRemainingMb),
+                bought: formatDataLabel(pkg.dataMb),
+                total: formatDataLabel(plan.dataRemainingMb + pkg.dataMb),
+              })}
+              // Said here, before paying, and not afterwards. A top-up
+              // retires the old card, so a code the customer has written down
+              // stops working the moment this goes through — and if they are
+              // connected, they are cut off about a minute later. That is a
+              // fine trade to accept knowingly and a terrible surprise to
+              // discover standing in a shop.
+              warning={t('checkout.codeWillChange')}
+            />
+
+            <ChoiceRow
+              selected={!topUp}
+              onSelect={() => setTopUp(false)}
+              icon="duplicate-outline"
+              title={t('checkout.separateCode')}
+              detail={t('checkout.separateCodeDetail')}
+            />
+          </View>
+        </>
+      ) : null}
 
       <Text variant="h3" style={styles.sectionTitle}>
         {t('checkout.choosePayment')}
@@ -148,6 +225,69 @@ export function CheckoutScreen() {
   );
 }
 
+/**
+ * One of the two answers to "where should this data go".
+ *
+ * Shaped like MethodRow on purpose — same card, same radio on the same side —
+ * because they are the same kind of question asked twice on one screen, and
+ * two different-looking pickers would read as two different kinds of thing.
+ */
+function ChoiceRow({
+  selected,
+  onSelect,
+  icon,
+  title,
+  detail,
+  warning,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  detail: string;
+  warning?: string;
+}) {
+  const isRTL = useIsRTL();
+
+  return (
+    <Card
+      onPress={onSelect}
+      accessibilityLabel={title}
+      style={selected ? styles.methodSelected : undefined}
+    >
+      <View style={[styles.methodRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <Ionicons name={icon} size={22} color={colors.text.secondary} />
+        <View style={styles.flex}>
+          <Text variant="body" align={isRTL ? 'right' : 'left'}>
+            {title}
+          </Text>
+          <Text variant="micro" color="tertiary" align={isRTL ? 'right' : 'left'}>
+            {detail}
+          </Text>
+          {/* Only on the selected row. A warning about a consequence the
+              customer has not chosen is noise, and noise is what makes the
+              real warning invisible. */}
+          {warning && selected ? (
+            <View
+              style={[styles.warningRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <Ionicons name="alert-circle" size={13} color={colors.status.warning} />
+              <Text variant="micro" color="warning" style={styles.flex}>
+                {warning}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Ionicons
+          name={selected ? 'radio-button-on' : 'radio-button-off'}
+          size={22}
+          color={selected ? colors.brand.flame : colors.text.tertiary}
+        />
+      </View>
+    </Card>
+  );
+}
+
 function MethodRow({
   method,
   selected,
@@ -192,6 +332,7 @@ const styles = StyleSheet.create({
   methods: { gap: spacing.xs },
   methodRow: { alignItems: 'center', gap: spacing.sm },
   methodSelected: { borderColor: colors.brand.flame, borderRadius: radius.xl },
+  warningRow: { alignItems: 'center', gap: spacing.xxs, marginTop: spacing.xxs },
   payError: { marginTop: spacing.lg },
   payButton: { marginTop: spacing.xxl },
 });
