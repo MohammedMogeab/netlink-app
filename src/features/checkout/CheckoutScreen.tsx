@@ -82,6 +82,10 @@ export function CheckoutScreen() {
             packageId: pkg.id,
             paymentMethod: methodId,
             addingToBalance,
+            // Only when the choice was actually offered and declined. A
+            // first-time customer never sees these two rows, and his card is
+            // his own.
+            forSomeoneElse: canTopUp && !topUp,
             cardId: plan?.id ?? null,
           }),
       {
