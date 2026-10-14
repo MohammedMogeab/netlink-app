@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -5,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import Constants from 'expo-constants';
 import { colors, radius, spacing } from '../../theme';
 import { Button, Card, Screen, ScreenHeader, Text } from '../../shared/ui';
-import { useSettings } from '../../shared/store/settings';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useSession } from '../../shared/store/session';
 import { useLogout } from '../../shared/data';
 import { SUPPORTED_LANGUAGES, type Language } from '../../shared/i18n';
+import { LANGUAGE_NAMES } from '../../shared/i18n/languageNames';
+import { LanguageSheet } from '../../shared/i18n/LanguageSheet';
 
 interface MenuItem {
   icon: keyof typeof Ionicons.glyphMap;
@@ -29,19 +31,18 @@ export function ProfileScreen() {
   const logout = useLogout();
 
   /**
-   * Saved as well as applied.
+   * Opens the picker. It used to flip between Arabic and English:
    *
-   * Without the save this lasted until the app was closed: initI18n detects
-   * the device language on every launch, so a customer who chose Arabic on an
-   * English phone was overruled every single time they opened the app.
+   *     const next = i18n.language.startsWith('ar') ? 'en' : 'ar';
+   *
+   * which works for two languages and is unusable for ten — a German speaker
+   * could tap that row for ever and never reach German. LanguageSheet owns
+   * the choosing and the saving now.
    */
-  const setPref = useSettings((s) => s.set);
+  const [languageOpen, setLanguageOpen] = useState(false);
 
-  const toggleLanguage = () => {
-    const next: Language = i18n.language.startsWith('ar') ? 'en' : 'ar';
-    void i18n.changeLanguage(next);
-    setPref('language', next);
-  };
+  const current = (SUPPORTED_LANGUAGES.find((l) => i18n.language?.startsWith(l)) ??
+    'en') as Language;
 
   const account: MenuItem[] = [
     { icon: 'person-outline', labelKey: 'profile.myAccount', onPress: () => navigation.navigate('EditProfile') },
@@ -54,8 +55,8 @@ export function ProfileScreen() {
     {
       icon: 'language-outline',
       labelKey: 'profile.language',
-      value: i18n.language.startsWith('ar') ? 'العربية' : 'English',
-      onPress: toggleLanguage,
+      value: LANGUAGE_NAMES[current],
+      onPress: () => setLanguageOpen(true),
     },
     { icon: 'notifications-outline', labelKey: 'profile.notifications', onPress: () => navigation.navigate('Notifications') },
   ];
@@ -115,6 +116,7 @@ export function ProfileScreen() {
         loading={logout.isPending}
         style={styles.signOut}
       />
+      <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} />
     </Screen>
   );
 }
