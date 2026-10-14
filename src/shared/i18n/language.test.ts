@@ -62,13 +62,42 @@ it.each(['ar', 'ar-YE', 'ar-SA', 'ar-EG', 'AR'])(
   },
 );
 
-it.each(['en', 'en-GB', 'fr', 'tr', 'ur'])(
-  'treats %s as English, because those are the only two languages there are',
-  (code) => {
-    phoneSetTo({ languageCode: code, languageTag: code });
-    expect(detectLanguage()).toBe('en');
-  },
-);
+/**
+ * A phone set to a language we ship opens in that language.
+ *
+ * This test used to read "treats fr, tr and ur as English, because those are
+ * the only two languages there are". Two of those three are now shipped, and
+ * the test was asserting the old world — it would have failed the moment the
+ * app got them right.
+ */
+it.each([
+  ['de', 'de'],
+  ['de-AT', 'de'],
+  ['fr-BE', 'fr'],
+  ['tr', 'tr'],
+  ['sv-SE', 'sv'],
+  ['RU', 'ru'],
+])('opens a %s phone in %s', (code, want) => {
+  phoneSetTo({ languageCode: code, languageTag: code });
+  expect(detectLanguage()).toBe(want);
+});
+
+/**
+ * A language we do NOT ship falls back to English, not to Arabic.
+ *
+ * Deliberate, and the opposite of the RTL default: somebody whose phone is in
+ * Urdu or Japanese is more likely to read English than Arabic, and an app
+ * that opens right-to-left for them is unusable rather than merely foreign.
+ */
+it.each(['ur', 'ja', 'pt', 'zh-CN', 'xx'])('treats %s as English', (code) => {
+  phoneSetTo({ languageCode: code, languageTag: code });
+  expect(detectLanguage()).toBe('en');
+});
+
+it.each(['en', 'en-GB', 'en-US'])('treats %s as English', (code) => {
+  phoneSetTo({ languageCode: code, languageTag: code });
+  expect(detectLanguage()).toBe('en');
+});
 
 it('falls back to the tag when the phone reports no language code', () => {
   // Seen on some Android builds: languageCode missing, languageTag present.
