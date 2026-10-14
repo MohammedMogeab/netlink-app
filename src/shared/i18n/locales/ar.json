@@ -113,7 +113,8 @@
     "lowBalance": "تبقى {{percent}}٪ فقط من بياناتك",
     "expiringSoon": "تنتهي باقتك {{when}}",
     "renewNow": "جدد الآن",
-    "topUp": "شحن الرصيد"
+    "topUp": "شحن الرصيد",
+    "haveACode": "لدي رمز بالفعل"
   },
   "packages": {
     "title": "الباقات",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "الاستخدام والنشاط",
     "current": "الحالي",
-    "history": "السجل",
     "used": "المستخدم",
     "status": "الحالة",
     "active": "نشط",
@@ -271,7 +271,8 @@
     "date": "التاريخ",
     "amount": "المبلغ",
     "shareReceipt": "مشاركة الإيصال",
-    "time": "الوقت"
+    "time": "الوقت",
+    "codes": "رموزي"
   },
   "profile": {
     "title": "الملف الشخصي",

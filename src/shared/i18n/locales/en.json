@@ -113,7 +113,8 @@
     "lowBalance": "Only {{percent}}% of your data left",
     "expiringSoon": "Your package expires {{when}}",
     "renewNow": "Renew now",
-    "topUp": "Top Up"
+    "topUp": "Top Up",
+    "haveACode": "I already have a code"
   },
   "packages": {
     "title": "Packages",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Usage & Activity",
     "current": "Current",
-    "history": "History",
     "used": "Used",
     "status": "Status",
     "active": "Active",
@@ -271,7 +271,8 @@
     "date": "Date",
     "amount": "Amount",
     "shareReceipt": "Share Receipt",
-    "time": "Time"
+    "time": "Time",
+    "codes": "My codes"
   },
   "profile": {
     "title": "Profile",

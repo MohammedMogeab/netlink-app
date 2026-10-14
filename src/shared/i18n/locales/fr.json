@@ -113,7 +113,8 @@
     "lowBalance": "Il ne reste que {{percent}} % de vos données",
     "expiringSoon": "Votre forfait expire {{when}}",
     "renewNow": "Renouveler maintenant",
-    "topUp": "Recharger"
+    "topUp": "Recharger",
+    "haveACode": "J'ai déjà un code"
   },
   "packages": {
     "title": "Forfaits",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Utilisation et activité",
     "current": "En cours",
-    "history": "Historique",
     "used": "Utilisé",
     "status": "État",
     "active": "Actif",
@@ -271,7 +271,8 @@
     "date": "Date",
     "amount": "Montant",
     "shareReceipt": "Partager le reçu",
-    "time": "Heure"
+    "time": "Heure",
+    "codes": "Mes codes"
   },
   "profile": {
     "title": "Profil",

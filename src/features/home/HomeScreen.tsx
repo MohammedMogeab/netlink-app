@@ -196,6 +196,30 @@ export function HomeScreen() {
             actionLabel={t('home.buyPackage')}
             onAction={() => navigation.navigate('Packages')}
           />
+
+          {/*
+            The other half of this moment, and it was missing.
+
+            Somebody handed a voucher in a shop, or sent a gift code on
+            WhatsApp, has ALREADY PAID. They open the app, land here, and the
+            only thing offered is a shop. To reach "add a code" they had to
+            guess their way through Home, My Code, My codes and a scroll —
+            four screens, for the one action they opened the app to do.
+
+            Quieter than the buy button on purpose: most people arriving here
+            really do need to buy something, and this is for the ones who do
+            not.
+          */}
+          <Pressable
+            onPress={() => navigation.navigate('AddCode')}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={styles.haveCode}
+          >
+            <Text variant="captionStrong" color="brand" align="center">
+              {t('home.haveACode')}
+            </Text>
+          </Pressable>
         </Card>
       )}
 
@@ -369,6 +393,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   emptyCard: { paddingVertical: spacing.sm },
+  haveCode: { paddingTop: spacing.xs, paddingBottom: spacing.sm },
   warning: {
     flexDirection: 'row',
     alignItems: 'center',

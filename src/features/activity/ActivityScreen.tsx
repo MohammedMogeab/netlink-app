@@ -9,9 +9,25 @@ import { Card, EmptyState, ProgressRing, Screen, ScreenHeader, Skeleton, Text } 
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useActivePlan, useTransactions } from '../../shared/data';
 import { formatDataLabel, formatDate, formatMoney } from '../../shared/utils/format';
-import { ActivityRow } from '../home/ActivityRow';
+import { CodeList } from '../voucher/CodeList';
+import { AddCodeButton } from '../voucher/MyCodesScreen';
 
-type Tab = 'current' | 'history';
+/**
+ * ─── Why 'history' became 'codes' ────────────────────────────────────────
+ *
+ * The History tab read the same useTransactions() list as TransactionsScreen
+ * and showed it worse — no All/Purchases/Usage filter — while that screen is
+ * reachable from Home twice and from Profile. It was a second, inferior copy
+ * of something three other taps already led to.
+ *
+ * The codes took its place because of what the product is. There is no
+ * password; the code is the whole credential, and it is needed at the exact
+ * moment there is no data left to fetch it with. It was four screens deep —
+ * Home, My Code, My codes, scroll — and is now one tap.
+ *
+ * The tab keeps the name Activity.
+ */
+type Tab = 'current' | 'codes';
 
 export function ActivityScreen() {
   const { t } = useTranslation();
@@ -29,10 +45,17 @@ export function ActivityScreen() {
 
   return (
     <Screen scroll tabBarInset edges={['top']}>
-      <ScreenHeader title={t('activity.title')} showBack={false} />
+      <ScreenHeader
+        title={t('activity.title')}
+        showBack={false}
+        // Only on the codes tab. An "add a code" control sitting above a data
+        // usage summary is an offer to do something unrelated to what is on
+        // the screen.
+        right={tab === 'codes' ? <AddCodeButton /> : undefined}
+      />
 
       <View style={[styles.tabs, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        {(['current', 'history'] as const).map((key) => (
+        {(['current', 'codes'] as const).map((key) => (
           <Pressable
             key={key}
             onPress={() => setTab(key)}
@@ -112,19 +135,7 @@ export function ActivityScreen() {
           </Card>
         )
       ) : (
-        <View style={styles.list}>
-          {transactions.length === 0 ? (
-            <EmptyState icon="receipt-outline" title={t('activity.noTransactions')} />
-          ) : (
-            transactions.map((tx) => (
-              <ActivityRow
-                key={tx.id}
-                tx={tx}
-                onPress={() => navigation.navigate('TransactionDetail', { tx })}
-              />
-            ))
-          )}
-        </View>
+        <CodeList />
       )}
     </Screen>
   );
