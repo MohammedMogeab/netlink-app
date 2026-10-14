@@ -1,8 +1,11 @@
-import { Share, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { colors, spacing } from '../../theme';
+import { colors, monoDigits, spacing } from '../../theme';
 import { Button, Card, IconChip, Screen, ScreenHeader, StatusPill, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { formatDataLabel, formatDate, formatMoney, formatTime } from '../../shared/utils/format';
@@ -18,7 +21,6 @@ const STATUS_ICON = {
 /** Receipt for a single transaction (SRS FR-ACT-06). */
 export function TransactionDetailScreen() {
   const { t } = useTranslation();
-  const isRTL = useIsRTL();
   const { params } = useRoute<RouteProp<RootStackParamList, 'TransactionDetail'>>();
   const tx = params.tx;
 
@@ -72,9 +74,9 @@ export function TransactionDetailScreen() {
           label={t('activity.method')}
           value={isUsage ? t('connect.title') : t('checkout.accountBalance')}
         />
-        <View style={styles.separator} />
-        <DetailRow icon="receipt-outline" label={t('activity.reference')} value={tx.id.toUpperCase()} />
       </Card>
+
+      <ReferenceCard reference={tx.id.toUpperCase()} />
 
       <Button
         label={t('activity.shareReceipt')}
@@ -84,6 +86,72 @@ export function TransactionDetailScreen() {
         style={styles.share}
       />
     </Screen>
+  );
+}
+
+/**
+ * The transaction reference, which is a 36-character UUID.
+ *
+ * ─── Why it is not a DetailRow ───────────────────────────────────────────
+ *
+ * It was one, and a DetailRow is three columns: icon, label with flex:1, and
+ * a value with no flex at all. That shape is right for "14 Oct 2026" and
+ * wrong for a UUID — the value refused to shrink, so the label was squeezed
+ * to nothing and disappeared off the row, and the id wrapped to a second line
+ * with one stray character on it.
+ *
+ * So the customer saw an unlabelled string, broken across two lines, in the
+ * middle of a receipt. Nothing failed; it just looked like a bug, which it
+ * was.
+ *
+ * ─── Why it is not truncated instead ─────────────────────────────────────
+ *
+ * Ellipsising to one line would have been the smaller change. But this is the
+ * number somebody reads out to support when a payment goes wrong, and half of
+ * it is no use to anybody. It gets a full-width block of its own, in the
+ * monospace face so the characters are unambiguous, and a tap copies it —
+ * because nobody types a UUID by hand correctly.
+ */
+function ReferenceCard({ reference }: { reference: string }) {
+  const { t } = useTranslation();
+  const isRTL = useIsRTL();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    await Clipboard.setStringAsync(reference);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <Card style={styles.reference}>
+      <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={t('activity.reference')}>
+        <View style={[styles.referenceHead, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Ionicons name="receipt-outline" size={18} color={colors.text.tertiary} />
+          <Text variant="caption" color="secondary" style={styles.flex}>
+            {t('activity.reference')}
+          </Text>
+          <Ionicons
+            name={copied ? 'checkmark-circle' : 'copy-outline'}
+            size={18}
+            color={copied ? colors.status.success : colors.text.tertiary}
+          />
+        </View>
+
+        {/* Always left-to-right. A reference is an identifier, not prose, and
+            mirroring it in Arabic would show the customer a different string
+            from the one support is reading back to them. */}
+        <Text
+          variant="caption"
+          style={[styles.referenceValue, monoDigits]}
+          align="left"
+          selectable
+        >
+          {reference}
+        </Text>
+      </Pressable>
+    </Card>
   );
 }
 
@@ -115,5 +183,8 @@ const styles = StyleSheet.create({
   details: { marginTop: spacing.md, gap: spacing.xs },
   row: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxs },
   separator: { height: 1, backgroundColor: colors.border.subtle },
+  reference: { marginTop: spacing.md, gap: spacing.xs },
+  referenceHead: { alignItems: 'center', gap: spacing.sm },
+  referenceValue: { letterSpacing: 0.5, lineHeight: 20 },
   share: { marginTop: spacing.xl },
 });
