@@ -113,7 +113,8 @@
     "lowBalance": "Verinizin yalnızca %{{percent}} kadarı kaldı",
     "expiringSoon": "Paketinizin süresi {{when}} doluyor",
     "renewNow": "Şimdi yenile",
-    "topUp": "Yükle"
+    "topUp": "Yükle",
+    "haveACode": "Zaten bir kodum var"
   },
   "packages": {
     "title": "Paketler",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Kullanım ve hareketler",
     "current": "Güncel",
-    "history": "Geçmiş",
     "used": "Kullanılan",
     "status": "Durum",
     "active": "Etkin",
@@ -271,7 +271,8 @@
     "date": "Tarih",
     "amount": "Tutar",
     "shareReceipt": "Makbuzu paylaş",
-    "time": "Saat"
+    "time": "Saat",
+    "codes": "Kodlarım"
   },
   "profile": {
     "title": "Profil",

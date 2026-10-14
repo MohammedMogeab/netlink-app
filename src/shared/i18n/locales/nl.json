@@ -113,7 +113,8 @@
     "lowBalance": "Nog maar {{percent}} % van je data over",
     "expiringSoon": "Je pakket verloopt {{when}}",
     "renewNow": "Nu verlengen",
-    "topUp": "Opwaarderen"
+    "topUp": "Opwaarderen",
+    "haveACode": "Ik heb al een code"
   },
   "packages": {
     "title": "Pakketten",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Gebruik en activiteit",
     "current": "Huidig",
-    "history": "Geschiedenis",
     "used": "Gebruikt",
     "status": "Status",
     "active": "Actief",
@@ -271,7 +271,8 @@
     "date": "Datum",
     "amount": "Bedrag",
     "shareReceipt": "Bon delen",
-    "time": "Tijd"
+    "time": "Tijd",
+    "codes": "Mijn codes"
   },
   "profile": {
     "title": "Profiel",

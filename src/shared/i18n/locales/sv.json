@@ -113,7 +113,8 @@
     "lowBalance": "Bara {{percent}} % av din data kvar",
     "expiringSoon": "Ditt paket går ut {{when}}",
     "renewNow": "Förnya nu",
-    "topUp": "Fyll på"
+    "topUp": "Fyll på",
+    "haveACode": "Jag har redan en kod"
   },
   "packages": {
     "title": "Paket",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Användning och aktivitet",
     "current": "Aktuellt",
-    "history": "Historik",
     "used": "Använt",
     "status": "Status",
     "active": "Aktiv",
@@ -271,7 +271,8 @@
     "date": "Datum",
     "amount": "Belopp",
     "shareReceipt": "Dela kvitto",
-    "time": "Tid"
+    "time": "Tid",
+    "codes": "Mina koder"
   },
   "profile": {
     "title": "Profil",

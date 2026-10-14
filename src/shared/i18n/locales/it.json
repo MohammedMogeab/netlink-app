@@ -113,7 +113,8 @@
     "lowBalance": "Ti resta solo il {{percent}} % dei dati",
     "expiringSoon": "Il tuo pacchetto scade {{when}}",
     "renewNow": "Rinnova ora",
-    "topUp": "Ricarica"
+    "topUp": "Ricarica",
+    "haveACode": "Ho già un codice"
   },
   "packages": {
     "title": "Pacchetti",
@@ -248,7 +249,6 @@
   "activity": {
     "title": "Utilizzo e attività",
     "current": "Attuale",
-    "history": "Cronologia",
     "used": "Usato",
     "status": "Stato",
     "active": "Attivo",
@@ -271,7 +271,8 @@
     "date": "Data",
     "amount": "Importo",
     "shareReceipt": "Condividi ricevuta",
-    "time": "Ora"
+    "time": "Ora",
+    "codes": "I miei codici"
   },
   "profile": {
     "title": "Profilo",
