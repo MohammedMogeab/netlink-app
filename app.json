@@ -74,7 +74,11 @@
     "extra": {
       "apiBaseUrl": "https://api-staging.netlinks.dev/v1",
       "mockApiBaseUrl": "http://127.0.0.1:4000/v1",
-      "useMockApi": false
-    }
+      "useMockApi": false,
+      "eas": {
+        "projectId": "4bc0e9ed-561a-42c0-b24f-25f7a3be345c"
+      }
+    },
+    "owner": "netlink"
   }
 }
