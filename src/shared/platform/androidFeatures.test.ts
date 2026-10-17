@@ -24,6 +24,21 @@
  * build goes back to excluding customers — with no error, no warning, and
  * the only symptom being people who cannot install and mostly will not tell
  * you.
+ *
+ * ─── And then it happened again ──────────────────────────────────────────
+ *
+ * The first fix listed `android.hardware.fingerprint` and nothing else,
+ * because that was the one inference somebody had identified. A customer on
+ * a Moto E5 Plus was still refused after it shipped, and the reason the
+ * search took three rounds is that the list was built from a diagnosis
+ * rather than from the rule.
+ *
+ * The rule is: Play infers a REQUIRED feature from a whole family of
+ * permissions and attributes. ACCESS_WIFI_STATE implies the Wi-Fi radio.
+ * android:screenOrientation="portrait" implies the portrait screen. Every
+ * app implies a touchscreen unless it says otherwise. So the list now covers
+ * the family, not the one member that was caught, and the tests below pin
+ * the property — nothing required — rather than one feature's name.
  */
 
 const plugin = require('../../../plugins/withOptionalHardware.js') as {
@@ -65,24 +80,62 @@ describe('Google Play device filters', () => {
   });
 
   it('leaves features it was not asked about alone', () => {
+    // Deliberately something the app will never care about. This example used
+    // to be android.hardware.camera, which stopped working as an example the
+    // moment the camera joined OPTIONAL_FEATURES — the behaviour under test
+    // never changed, only the choice of feature.
+    const outside = 'android.hardware.vr.headtracking';
+    expect(plugin.OPTIONAL_FEATURES).not.toContain(outside);
+
     const manifest = plugin.markFeaturesOptional({
-      'uses-feature': [
-        { $: { 'android:name': 'android.hardware.camera', 'android:required': 'true' } },
-      ],
+      'uses-feature': [{ $: { 'android:name': outside, 'android:required': 'true' } }],
     });
 
-    const camera = featuresOf(manifest).find(
-      (f) => f.$['android:name'] === 'android.hardware.camera',
-    );
+    const found = featuresOf(manifest).find((f) => f.$['android:name'] === outside);
 
-    expect(camera?.$['android:required']).toBe('true');
+    expect(found?.$['android:required']).toBe('true');
   });
 
-  it('keeps every permission-implied feature in one list', () => {
-    // If a permission that implies hardware is added later — CAMERA implies
-    // android.hardware.camera, RECORD_AUDIO implies the microphone — it has
-    // to be added here too, or it becomes a silent device filter the same way
-    // the fingerprint one did.
-    expect(plugin.OPTIONAL_FEATURES).toContain('android.hardware.fingerprint');
+  /*
+    Named one by one, because a count passes just as happily when somebody
+    swaps one feature for another. These four are the ones THIS manifest
+    implies today:
+
+      fingerprint  from USE_FINGERPRINT, held by expo-local-authentication
+      wifi         from ACCESS_WIFI_STATE
+      portrait     from android:screenOrientation="portrait" on MainActivity
+      touchscreen  from being an Android app at all
+
+    Each one on its own is a share of customers who cannot install.
+  */
+  it.each([
+    'android.hardware.fingerprint',
+    'android.hardware.wifi',
+    'android.hardware.screen.portrait',
+    'android.hardware.touchscreen',
+  ])('covers %s, which this manifest implies', (name) => {
+    expect(plugin.OPTIONAL_FEATURES).toContain(name);
+  });
+
+  it('never leaves a feature required', () => {
+    const manifest = plugin.markFeaturesOptional({});
+
+    const required = featuresOf(manifest)
+      .filter((f) => f.$['android:required'] !== 'false')
+      .map((f) => f.$['android:name']);
+
+    // The names are in the failure on purpose: whoever reads it is looking at
+    // a phone that cannot install the app, and the feature name is the answer.
+    expect(required).toEqual([]);
+  });
+
+  it('is safe to apply twice', () => {
+    // prebuild can run plugins more than once in a build, and a second pass
+    // that appended again would produce the duplicate uses-feature that makes
+    // the manifest merger fail.
+    const manifest = plugin.markFeaturesOptional(plugin.markFeaturesOptional({}));
+
+    const names = featuresOf(manifest).map((f) => f.$['android:name']);
+    expect(new Set(names).size).toBe(names.length);
   });
 });

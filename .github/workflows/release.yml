@@ -278,6 +278,48 @@ jobs:
             exit 1
           fi
 
+      - name: What this build demands of a phone
+        run: |
+          # ─── Why this step exists ──────────────────────────────────────
+          #
+          # A customer said "this app isn't compatible with your device" and
+          # it took three rounds to work out why, because nothing anywhere
+          # printed what the APK actually asks for. The manifest in the repo
+          # is not the answer: Play INFERS required hardware from permissions,
+          # and the merged manifest picks up whatever every dependency adds.
+          #
+          # So the build says it, every time, in the log. A feature printed
+          # here WITHOUT "not required" is a feature Play will filter phones
+          # on — that is the whole thing to read.
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+
+          badging="$("$aapt2" dump badging "$apk")"
+
+          echo "### What this build demands of a phone" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "$badging" | grep -E "^(package|sdkVersion|targetSdkVersion):" || true
+            echo "$badging" | grep -E "^(uses-feature|uses-implied-feature|native-code)" || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          # uses-feature lines without "not required" are the ones that
+          # exclude devices. uses-implied-feature is always required and is
+          # exactly the trap that started this: a permission quietly becoming
+          # a hardware requirement nobody wrote down.
+          required="$(echo "$badging" | grep -E "^uses-feature:" | grep -v "not required" || true)"
+          implied="$(echo "$badging" | grep -E "^uses-implied-feature:" || true)"
+
+          if [ -n "$required" ] || [ -n "$implied" ]; then
+            echo "::warning::This build requires hardware, so Play will hide it from phones without it:"
+            [ -n "$required" ] && echo "$required"
+            [ -n "$implied" ] && echo "$implied"
+            echo "::warning::Add the feature to OPTIONAL_FEATURES in plugins/withOptionalHardware.js."
+          else
+            echo "No required hardware. This build installs on any phone meeting minSdk."
+          fi
+
       - name: Rename artifacts
         id: artifacts
         run: |
