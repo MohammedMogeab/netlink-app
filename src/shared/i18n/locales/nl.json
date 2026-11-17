@@ -244,7 +244,10 @@
     "openLogin": "Code kopiëren en inloggen openen",
     "currentNetwork": "Verbonden met",
     "sessionUsed": "Gebruikt in deze sessie",
-    "sessionTime": "Tijd online"
+    "sessionTime": "Tijd online",
+    "costsMoreTitle": "Data kost hier meer",
+    "costsMoreBody": "Internet is duurder bij {{network}}, dus je tegoed wordt hier ongeveer {{times}}× sneller verbruikt dan bij de meeste netwerken.",
+    "costsMoreLeft": "Nog ongeveer {{amount}} op dit netwerk"
   },
   "activity": {
     "title": "Gebruik en activiteit",

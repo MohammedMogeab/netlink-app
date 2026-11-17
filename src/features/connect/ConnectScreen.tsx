@@ -133,6 +133,45 @@ export function ConnectScreen() {
         </View>
       </Card>
 
+      {/*
+        Said BEFORE the data is used, not after.
+
+        Operators charge NetLink different prices per gigabyte, and a card's
+        balance is measured at the standard one — so somewhere twice as
+        expensive spends twice as much of it. That is fair, and it is only
+        fair if the customer can see it while they can still act on it. A
+        weighting discovered afterwards is indistinguishable from being
+        cheated, and in this market that is the whole of the trust.
+
+        Shown only where it is true. At every operator charging the standard
+        rate or less, costsMore is false and nothing appears at all.
+      */}
+      {isConnected && session?.costsMore ? (
+        <Card style={styles.costCard}>
+          <View style={[styles.networkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Ionicons name="alert-circle" size={18} color={colors.status.warning} />
+            <Text variant="captionStrong" style={styles.flex}>
+              {t('connect.costsMoreTitle')}
+            </Text>
+          </View>
+
+          <Text variant="caption" color="secondary" style={styles.costBody}>
+            {t('connect.costsMoreBody', {
+              network: session.networkName,
+              times: session.costMultiplier.toFixed(1),
+            })}
+          </Text>
+
+          {session.dataLeftHereMb !== null ? (
+            <Text variant="captionStrong" style={styles.costAmount}>
+              {t('connect.costsMoreLeft', {
+                amount: formatDataLabel(session.dataLeftHereMb),
+              })}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
+
       {isConnected && session ? (
         <Card style={styles.sessionCard}>
           <View style={[styles.networkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -216,6 +255,20 @@ const styles = StyleSheet.create({
   },
   statusBody: { maxWidth: 280 },
   statusAction: { marginTop: spacing.md, alignSelf: 'stretch' },
+  costCard: {
+    marginTop: spacing.md,
+    gap: spacing.xs,
+    // A warning, not an error. The customer has done nothing wrong and
+    // nothing is broken — this is a fact about where they are standing.
+    borderColor: colors.status.warning,
+    borderWidth: 1,
+  },
+  costBody: {
+    lineHeight: 20,
+  },
+  costAmount: {
+    marginTop: spacing.xs,
+  },
   sessionCard: { marginTop: spacing.sm, gap: spacing.sm },
   networkRow: { alignItems: 'center', gap: spacing.xs },
   separator: { height: 1, backgroundColor: colors.border.subtle },

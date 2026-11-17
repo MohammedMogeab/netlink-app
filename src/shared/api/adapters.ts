@@ -171,12 +171,26 @@ export function toAccessCode(card: ApiCard): AccessCode {
 }
 
 export function toNetworkSession(dto: ApiNetworkSession): NetworkSession {
+  // Absent means 1.0. A server older than this build sends neither field,
+  // and the honest reading of "no weight" is "nothing unusual here" — which
+  // renders no warning at all, exactly as before weighting existed.
+  const weight = dto.costWeightBps ?? WEIGHT_UNIT;
+
   return {
     networkName: dto.networkName,
     bytesUsed: dto.inputOctets + dto.outputOctets,
     seconds: dto.sessionSeconds,
+    costsMore: weight > WEIGHT_UNIT,
+    costMultiplier: weight / WEIGHT_UNIT,
+    dataLeftHereMb:
+      dto.dataLeftHere === undefined || dto.dataLeftHere === null
+        ? null
+        : bytesToMb(dto.dataLeftHere),
   };
 }
+
+/** 1.0 in basis points, matching store.WeightUnit on the server. */
+const WEIGHT_UNIT = 10000;
 
 export function toTransaction(dto: ApiTransaction): Transaction {
   return {
