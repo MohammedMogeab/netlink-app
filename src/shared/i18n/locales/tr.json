@@ -244,7 +244,10 @@
     "openLogin": "Kodu kopyala ve girişi aç",
     "currentNetwork": "Şuna bağlı",
     "sessionUsed": "Bu oturumda kullanılan",
-    "sessionTime": "Çevrimiçi süre"
+    "sessionTime": "Çevrimiçi süre",
+    "costsMoreTitle": "Burada veri daha pahalı",
+    "costsMoreBody": "{{network}} konumunda internet daha pahalı, bu yüzden bakiyeniz burada çoğu ağa göre yaklaşık {{times}}× daha hızlı tükenir.",
+    "costsMoreLeft": "Bu ağda yaklaşık {{amount}} kaldı"
   },
   "activity": {
     "title": "Kullanım ve hareketler",

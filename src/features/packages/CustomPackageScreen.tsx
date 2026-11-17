@@ -202,10 +202,28 @@ export function CustomPackageScreen() {
               {t('packages.chooseCode')}
             </Text>
 
+            {/*
+              Always left-to-right, even in Arabic.
+
+              This mirrored with the rest of the screen, and the result was a
+              field that contradicted the line underneath it. The NL badge
+              moved to the right edge and the typed part sat to its left, so
+              the customer read
+
+                  NNNNNKBB  NL
+
+              while the preview below said NLNNNNNKBB. Two different strings
+              for one code, on one screen, and the one they were typing into
+              was the wrong one.
+
+              A code is an identifier, not prose. NL is a fixed prefix of a
+              Latin string and has to come first on the screen because it
+              comes first in the code — the same reason the transaction
+              reference is pinned LTR.
+            */}
             <View
               style={[
                 styles.codeField,
-                { flexDirection: isRTL ? 'row-reverse' : 'row' },
                 showCodeError && styles.codeFieldError,
               ]}
             >
@@ -222,7 +240,10 @@ export function CustomPackageScreen() {
                 placeholderTextColor={colors.text.tertiary}
                 autoCapitalize="characters"
                 autoCorrect={false}
-                style={[styles.codeInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                // textAlign and writingDirection both, because textAlign
+                // alone still lets the paragraph direction flip under an RTL
+                // locale and the caret start on the wrong side.
+                style={[styles.codeInput, styles.codeInputLTR]}
               />
             </View>
 
@@ -360,7 +381,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  codeInputLTR: { textAlign: 'left', writingDirection: 'ltr' },
   codeField: {
+    // Both, and neither is redundant.
+    //
+    // flexDirection was supplied inline and is now here, because the inline
+    // one was the thing doing the mirroring. direction is what actually pins
+    // it: under an RTL locale React Native flips `row` by itself, so without
+    // this the badge would walk back to the right edge on an Arabic phone and
+    // the bug would look fixed everywhere except where it happens.
+    flexDirection: 'row',
+    direction: 'ltr',
+
     marginHorizontal: spacing.lg,
     height: control.height,
     borderRadius: radius.md,

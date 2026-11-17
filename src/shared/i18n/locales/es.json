@@ -244,7 +244,10 @@
     "openLogin": "Copiar código y abrir el acceso",
     "currentNetwork": "Conectado a",
     "sessionUsed": "Usado en esta sesión",
-    "sessionTime": "Tiempo en línea"
+    "sessionTime": "Tiempo en línea",
+    "costsMoreTitle": "Los datos cuestan más aquí",
+    "costsMoreBody": "Internet es más caro en {{network}}, así que tu saldo se consume aquí unas {{times}}× más rápido que en la mayoría de las redes.",
+    "costsMoreLeft": "Quedan unos {{amount}} en esta red"
   },
   "activity": {
     "title": "Uso y actividad",

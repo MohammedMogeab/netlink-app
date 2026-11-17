@@ -244,7 +244,10 @@
     "openLogin": "Kopiera koden och öppna inloggningen",
     "currentNetwork": "Ansluten till",
     "sessionUsed": "Använt denna session",
-    "sessionTime": "Tid online"
+    "sessionTime": "Tid online",
+    "costsMoreTitle": "Data kostar mer här",
+    "costsMoreBody": "Internet är dyrare hos {{network}}, så ditt saldo förbrukas här ungefär {{times}}× snabbare än i de flesta nätverk.",
+    "costsMoreLeft": "Cirka {{amount}} kvar i detta nätverk"
   },
   "activity": {
     "title": "Användning och aktivitet",

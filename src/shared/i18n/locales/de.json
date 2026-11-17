@@ -244,7 +244,10 @@
     "openLogin": "Code kopieren und Anmeldung öffnen",
     "currentNetwork": "Verbunden mit",
     "sessionUsed": "In dieser Sitzung genutzt",
-    "sessionTime": "Zeit online"
+    "sessionTime": "Zeit online",
+    "costsMoreTitle": "Daten kosten hier mehr",
+    "costsMoreBody": "Internet ist bei {{network}} teurer, daher wird Ihr Guthaben hier etwa {{times}}× schneller verbraucht als in den meisten Netzen.",
+    "costsMoreLeft": "Noch etwa {{amount}} in diesem Netz"
   },
   "activity": {
     "title": "Nutzung & Aktivität",

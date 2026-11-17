@@ -116,6 +116,22 @@ export interface NetworkSession {
   networkName: string;
   bytesUsed: number;
   seconds: number;
+
+  /**
+   * True when this coverage spends the balance faster than standard.
+   *
+   * Operators charge NetLink different prices per gigabyte, and a card's
+   * balance is measured at the standard one. Somewhere twice as expensive
+   * spends twice as much of it — which is fair, and only fair if the
+   * customer is told while they can still act on it.
+   */
+  costsMore: boolean;
+
+  /** How much faster, as a plain multiple. 2.27 means 2.27x. */
+  costMultiplier: number;
+
+  /** Real data the remaining balance covers here. Null when unlimited. */
+  dataLeftHereMb: number | null;
 }
 
 export interface Contact {

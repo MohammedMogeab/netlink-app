@@ -649,6 +649,26 @@ export interface ApiNetworkSession {
   /** Mirrors the rate limit FreeRADIUS sent to MikroTik (§27). */
   uploadBps: number;
   downloadBps: number;
+
+  /**
+   * How much of the card's balance one byte here spends, in basis points.
+   *
+   * 10000 is 1.0 and means nothing unusual: the balance counts down exactly
+   * as fast as data is used, which is every operator until the company sets
+   * a standard rate. Above 10000 means this coverage costs more, so the
+   * balance drains faster — and the customer has to be told before they use
+   * it, not after.
+   */
+  costWeightBps?: number;
+
+  /**
+   * What the remaining balance is worth in REAL bytes at THIS operator.
+   *
+   * Null for an unlimited card. Computed by the server so it matches the
+   * allowance the router was given — the phone must never promise more than
+   * the router will honour.
+   */
+  dataLeftHere?: number | null;
 }
 
 /* ------------------------------------------------------------------ */

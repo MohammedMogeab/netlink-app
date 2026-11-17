@@ -1,4 +1,4 @@
-import { toPackage } from './adapters';
+import { toNetworkSession, toPackage } from './adapters';
 import type { ApiPackage } from './contract';
 
 /**
@@ -48,5 +48,70 @@ describe('toPackage', () => {
     // to slip through a looser check than the one in iconTypeOf.
     const empty = { iconType: '' } as unknown as Partial<ApiPackage>;
     expect(toPackage(apiPackage(empty)).iconType).toBe('basic');
+  });
+});
+
+/**
+ * Coverage that spends the balance faster than standard.
+ *
+ * ─── Why the "no fields" case has its own test ───────────────────────────
+ *
+ * Because the phone and the API are released separately, and a phone newer
+ * than the server is the ordinary state for weeks after a store release —
+ * people update when they update. A build that read a missing weight as
+ * anything other than "nothing unusual" would show every customer in the
+ * country a warning about coverage that costs normal money.
+ */
+describe('toNetworkSession and what coverage costs', () => {
+  const base = {
+    sessionId: 's1',
+    cardId: 'c1',
+    networkName: 'منصور نت',
+    routerId: 'r1',
+    startedAt: '2026-11-17T09:00:00Z',
+    inputOctets: 1_000_000,
+    outputOctets: 500_000,
+    sessionSeconds: 300,
+    uploadBps: 2_000_000,
+    downloadBps: 4_000_000,
+  };
+
+  it('says nothing when the server sent no weight', () => {
+    const s = toNetworkSession(base as never);
+
+    expect(s.costsMore).toBe(false);
+    expect(s.costMultiplier).toBe(1);
+    expect(s.dataLeftHereMb).toBeNull();
+  });
+
+  it('says nothing at an operator charging the standard rate', () => {
+    const s = toNetworkSession({ ...base, costWeightBps: 10000 } as never);
+    expect(s.costsMore).toBe(false);
+  });
+
+  it('warns, and says by how much, where coverage costs more', () => {
+    // 340 against a standard of 150 is 2.2666x — منصور's real position.
+    const s = toNetworkSession({
+      ...base,
+      costWeightBps: 22666,
+      dataLeftHere: 441_189_446,
+    } as never);
+
+    expect(s.costsMore).toBe(true);
+    expect(s.costMultiplier).toBeCloseTo(2.27, 2);
+
+    // What the customer can really use here, not what the balance says.
+    //
+    // 441, not 420: bytesToMb is decimal (10^6), matching the server, which
+    // prices and reports everything against 10^9 bytes per gigabyte because
+    // that is what the operator agreements say.
+    expect(s.dataLeftHereMb).toBe(441);
+  });
+
+  it('treats cheaper-than-standard coverage as unremarkable', () => {
+    // A weight below 1.0 means the balance lasts LONGER. True, and not
+    // something to interrupt somebody with — there is nothing to act on.
+    const s = toNetworkSession({ ...base, costWeightBps: 6666 } as never);
+    expect(s.costsMore).toBe(false);
   });
 });

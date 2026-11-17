@@ -244,7 +244,10 @@
     "openLogin": "انسخ الرمز وافتح صفحة الدخول",
     "currentNetwork": "متصل بـ",
     "sessionUsed": "المستخدم في هذه الجلسة",
-    "sessionTime": "مدة الاتصال"
+    "sessionTime": "مدة الاتصال",
+    "costsMoreTitle": "البيانات أغلى هنا",
+    "costsMoreBody": "الإنترنت أغلى في {{network}}، لذا يُستهلك رصيدك هنا أسرع بنحو {{times}}× من معظم الشبكات.",
+    "costsMoreLeft": "يتبقى نحو {{amount}} في هذه الشبكة"
   },
   "activity": {
     "title": "الاستخدام والنشاط",
