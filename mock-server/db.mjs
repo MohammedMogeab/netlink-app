@@ -388,7 +388,15 @@ seedCard.usage.timeUsedSeconds = 14_400;
 db.liveSessions.set(CUSTOMER_ID, {
   sessionId: id('sess'),
   cardId: seedCard.id,
-  networkName: 'NetLink · Hadda',
+
+  // A dearer operator on purpose, so the Connect tab exercises the case
+  // that is hard to reach by hand: coverage that costs us more than the
+  // standard rate, where a byte of traffic spends more than a byte of the
+  // customer's balance.
+  //
+  // Against a standard of 150, an operator at 340 is 2.2666 — which is
+  // المرتفعات's real position on the fleet, not a number invented for a demo.
+  networkName: 'شبكة المرتفعات · الحدة',
   routerId: 'r2',
   startedAt: new Date(Date.now() - 5040 * 1000).toISOString(),
   inputOctets: 180 * MB,
@@ -397,6 +405,7 @@ db.liveSessions.set(CUSTOMER_ID, {
   framedIpAddress: '10.5.50.37',
   uploadBps: 2_000_000,
   downloadBps: 4_000_000,
+  costWeightBps: 22666,
 });
 
 db.transactions = [
