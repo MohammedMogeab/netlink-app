@@ -22,6 +22,7 @@ expo-env.d.ts
 # Release credentials — never commit these
 play-service-account*.json
 google-play-*.json
+docs/credt.md
 
 # Build outputs
 *.aab
@@ -61,3 +62,6 @@ api.log
 # from a secret instead; see docs/PUSH-SETUP.md.
 google-services.json
 GoogleService-Info.plist
+
+# Belongs to the backend repo; this copy only goes stale
+/openapi.yaml
