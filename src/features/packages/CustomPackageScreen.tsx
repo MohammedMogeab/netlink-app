@@ -193,7 +193,15 @@ export function CustomPackageScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.sheetWrap}
       >
-        <SafeAreaView edges={['bottom']}>
+        {/*
+          flexShrink here too, or the cap above has nothing to act on.
+
+          sheetWrap caps the height, sheet and the scroll area agree to
+          shrink — but this sat between them with no style at all, sizing
+          itself to its content. A chain of shrinking views is only as good
+          as its least willing link, and this was it.
+        */}
+        <SafeAreaView edges={['bottom']} style={styles.safeArea}>
           <View style={styles.sheet}>
           <View style={styles.handle} />
 
@@ -216,6 +224,21 @@ export function CustomPackageScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.body}
             keyboardShouldPersistTaps="handled"
+            /*
+              flexShrink, or the footer leaves the screen.
+
+              sheetWrap caps the sheet at 92% of the window, and a ScrollView
+              with no shrink rule still lays out at its full content height
+              inside that cap — so the content wins and the pinned footer,
+              which holds the price AND the Continue button, is pushed past
+              the bottom edge.
+
+              It fit until the duration became a slider. Four small buttons
+              were about a hundred points tall; a histogram, a track and its
+              bounds are nearer five hundred. The bug was always here; the
+              content had simply never been tall enough to find it.
+            */
+            style={styles.scroll}
           >
             {/* ---- Data ---- */}
             <Text variant="captionStrong" color="secondary" style={styles.label}>
@@ -444,6 +467,7 @@ const styles = StyleSheet.create({
   },
   sheetWrap: { maxHeight: '92%' },
   sheet: {
+    flexShrink: 1,
     backgroundColor: colors.bg.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
@@ -460,6 +484,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   titleBlock: { alignItems: 'center', gap: 2, paddingTop: spacing.md, paddingHorizontal: spacing.lg },
+  safeArea: { flexShrink: 1 },
+  scroll: { flexShrink: 1 },
   body: { paddingBottom: spacing.lg },
   label: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.lg },
   sliderWrap: { paddingHorizontal: spacing.lg },
