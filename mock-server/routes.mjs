@@ -1029,12 +1029,40 @@ export const routes = [
       const userId = requireAuth(headers);
       const session = db.liveSessions.get(userId);
       if (!session) return { session: null };
+
+      /*
+        dataLeftHere is computed here, not stored on the fixture.
+
+        It is what the balance is worth in REAL bytes at this operator, and
+        the real server derives it the same way for the same reason: the
+        division has to match the one the login does when it tells the
+        router how much to serve. A fixture holding a stale figure beside a
+        changing balance would let this mock disagree with the server it
+        stands in for, which is the one thing a mock must never do.
+
+        Rounded DOWN, as internal/aaa rounds it. A phone promising more than
+        the router allows is a customer cut off mid-page with data still on
+        screen.
+      */
+      const card = db.cards.get(session.cardId);
+      const remaining = card ? computeUsage(card).dataRemainingBytes : null;
+      const weight = session.costWeightBps ?? 10000;
+
+      const dataLeftHere =
+        remaining === null || remaining === undefined
+          ? null
+          : weight > 0 && weight !== 10000
+            ? Math.floor((remaining * 10000) / weight)
+            : remaining;
+
       return {
         session: {
           ...session,
           inputOctets: Math.round(session.inputOctets),
           outputOctets: Math.round(session.outputOctets),
           sessionSeconds: Math.round(session.sessionSeconds),
+          costWeightBps: weight,
+          dataLeftHere,
         },
       };
     },
