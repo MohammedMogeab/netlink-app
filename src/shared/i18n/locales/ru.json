@@ -149,13 +149,14 @@
     "yourPrice": "Ваша цена",
     "priceNote": "Итоговая цена подтверждается при оплате.",
     "chooseCode": "Выберите свой код",
-    "codeHint": "4–10 букв или цифр",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "Используйте 4–10 букв или цифр",
-    "codePreview": "Ваш логин будет",
+    "codeHint": "До 6 букв или цифр",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "Используйте до 6 букв или цифр",
+    "codePreview": "Ваш логин будет начинаться с",
     "swipeToPick": "Проведите, чтобы выбрать",
     "dayUnit": "дн.",
-    "daySingular": "день"
+    "daySingular": "день",
+    "codeRandom": "Предложить код"
   },
   "checkout": {
     "title": "Оплата",

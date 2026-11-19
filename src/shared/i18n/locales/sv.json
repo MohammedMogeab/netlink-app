@@ -149,13 +149,14 @@
     "yourPrice": "Ditt pris",
     "priceNote": "Slutpriset bekräftas i kassan.",
     "chooseCode": "Välj din kod",
-    "codeHint": "4–10 bokstäver eller siffror",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "Använd 4–10 bokstäver eller siffror",
-    "codePreview": "Ditt inloggningsnamn blir",
+    "codeHint": "Upp till 6 bokstäver eller siffror",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "Använd upp till 6 bokstäver eller siffror",
+    "codePreview": "Din inloggning börjar med",
     "swipeToPick": "Svep för att välja",
     "dayUnit": "dagar",
-    "daySingular": "dag"
+    "daySingular": "dag",
+    "codeRandom": "Föreslå en kod"
   },
   "checkout": {
     "title": "Kassa",

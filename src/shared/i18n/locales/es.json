@@ -149,13 +149,14 @@
     "yourPrice": "Tu precio",
     "priceNote": "El precio final se confirma al pagar.",
     "chooseCode": "Elige tu código",
-    "codeHint": "4–10 letras o números",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "Usa 4–10 letras o números",
-    "codePreview": "Tu acceso será",
+    "codeHint": "Hasta 6 letras o números",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "Usa hasta 6 letras o números",
+    "codePreview": "Tu acceso empezará por",
     "swipeToPick": "Desliza para elegir",
     "dayUnit": "días",
-    "daySingular": "día"
+    "daySingular": "día",
+    "codeRandom": "Sugerir un código"
   },
   "checkout": {
     "title": "Pago",
