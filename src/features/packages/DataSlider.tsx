@@ -32,6 +32,16 @@ export interface DataSliderProps {
   choices: number[];
   value: number;
   onChange: (next: number) => void;
+
+  /**
+   * How a value is written on the pill and under the ends of the track.
+   *
+   * Defaults to formatData because this began as the data picker and that is
+   * still what it mostly is. The duration picker is the same control over a
+   * different unit, and a second copy of the gesture handling, the spring and
+   * the lit-bar maths would be a second place for them to drift.
+   */
+  format?: (value: number) => { value: string; unit: string };
 }
 
 /**
@@ -43,7 +53,12 @@ export interface DataSliderProps {
  * Orientation stays low-to-high left-to-right in both languages: that is the
  * convention for magnitude sliders even in RTL layouts.
  */
-export function DataSlider({ choices, value, onChange }: DataSliderProps) {
+export function DataSlider({
+  choices,
+  value,
+  onChange,
+  format = formatData,
+}: DataSliderProps) {
   const [trackWidth, setTrackWidth] = useState(0);
 
   const index = Math.max(choices.indexOf(value), 0);
@@ -106,7 +121,7 @@ export function DataSlider({ choices, value, onChange }: DataSliderProps) {
   // Centre of the handle, used to decide which bars are lit.
   const centre = useDerivedValue(() => x.value + HANDLE / 2);
 
-  const shown = formatData(value);
+  const shown = format(value);
 
   return (
     <View style={styles.wrap}>
@@ -147,11 +162,11 @@ export function DataSlider({ choices, value, onChange }: DataSliderProps) {
 
       <View style={styles.bounds}>
         <Text variant="micro" color="tertiary">
-          {formatData(choices[0]).value} {formatData(choices[0]).unit}
+          {format(choices[0]).value} {format(choices[0]).unit}
         </Text>
         <Text variant="micro" color="tertiary">
-          {formatData(choices[choices.length - 1]).value}{' '}
-          {formatData(choices[choices.length - 1]).unit}
+          {format(choices[choices.length - 1]).value}{' '}
+          {format(choices[choices.length - 1]).unit}
         </Text>
       </View>
     </View>

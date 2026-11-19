@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, control, fontFamily, radius, spacing, typography } from '../../theme';
 import { Button, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
-import { useCodeAvailability, useQuote } from '../../shared/data';
+import { useCodeAvailability, useQuote, useQuotePreview } from '../../shared/data';
 import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 import { formatData, formatMoney } from '../../shared/utils/format';
 import { DataSlider } from './DataSlider';
@@ -28,12 +27,57 @@ import type { Money, Package } from '../../types';
  * the fixed catalogue it can be any size the customer asks for.
  */
 const DATA_CHOICES = Array.from({ length: 100 }, (_, i) => (i + 1) * 1024);
-const VALIDITY_CHOICES = [1, 7, 30, 90];
+
+/**
+ * 1–90 days, every day.
+ *
+ * This was four buttons — 1, 7, 30, 90 — because those are the four
+ * durations the server has a price factor for. It prices any day between
+ * them now, on the straight line joining the two it sits between, so a
+ * fortnight costs 1.2108 where a week is 1.15 and a month is 1.35.
+ *
+ * 90 is the end of the line and not an arbitrary stop: past it there is no
+ * anchor to interpolate towards, and the server refuses rather than
+ * extrapolating a price from a curve that ends.
+ */
+const VALIDITY_CHOICES = Array.from({ length: 90 }, (_, i) => i + 1);
 
 /** Every voucher issued by NetLink carries this prefix. */
 const CODE_PREFIX = 'NL';
-const CODE_MIN = 4;
-const CODE_MAX = 10;
+
+/**
+ * The alphabet a code is drawn from, and how much of one a customer may
+ * choose.
+ *
+ * ─── Both of these were wrong ────────────────────────────────────────────
+ *
+ * The field said 4 to 10 characters and accepted ten. internal/code says six
+ * — code.MaxVanity, and it always has. A customer typing seven was told by
+ * this screen that his code was fine and found out otherwise at fulfilment,
+ * which is after paying: the one moment a refusal costs him rather than
+ * inconveniencing him.
+ *
+ * The alphabet has no O or 0 and no I or 1, because somebody reads these
+ * down a telephone and NL0OIl is not a code anybody can dictate. This field
+ * accepted all four and the server would have rejected them.
+ *
+ * Six is not a limitation to work around. A code is the whole credential
+ * here — there is no password beside it — and the eight random characters
+ * the server appends are the entire reason one cannot be guessed. Letting a
+ * customer choose more of his own code lets him choose a weaker one.
+ */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_MIN = 3;
+const CODE_MAX = 6;
+
+/** A code the customer did not have to think of. */
+function randomCode(length = 5): string {
+  let out = '';
+  for (let i = 0; i < length; i += 1) {
+    out += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return out;
+}
 
 /**
  * Build-your-own package, presented as a bottom sheet.
@@ -53,7 +97,9 @@ export function CustomPackageScreen() {
   const [codeTouched, setCodeTouched] = useState(false);
 
 
-  const codeValid = new RegExp(`^[A-Z0-9]{${CODE_MIN},${CODE_MAX}}$`).test(code);
+  const codeValid = new RegExp(
+    `^[${CODE_ALPHABET}]{${CODE_MIN},${CODE_MAX}}$`,
+  ).test(code);
   const fullCode = `${CODE_PREFIX}${code}`;
 
   const quote = useQuote();
@@ -65,24 +111,43 @@ export function CustomPackageScreen() {
     return () => clearTimeout(timer);
   }, [fullCode, codeValid]);
 
+  /*
+    The sliders are debounced for the same reason the code field is: a drag
+    is sixty value changes a second, and each one would be a request.
+
+    300ms rather than the code field's 400 — a price is the number the
+    customer is watching while he drags, and a longer wait reads as the
+    screen having stopped responding to him.
+  */
+  const [settled, setSettled] = useState({ dataMb: 5120, validityDays: 7 });
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled({ dataMb, validityDays }), 300);
+    return () => clearTimeout(timer);
+  }, [dataMb, validityDays]);
+
+  const preview = useQuotePreview(settled.dataMb, settled.validityDays);
+
   const availability = useCodeAvailability(debouncedCode);
   const codeTaken = availability.data?.available === false;
   const showCodeError = codeTouched && code.length > 0 && (!codeValid || codeTaken);
 
   /**
-   * Indicative only, and shown as such while the real quote loads. Pricing is
-   * the server's decision (SRS FR-CUR-01) — `buy` will not proceed on this
-   * number, it re-quotes and carries the returned `quoteId` into checkout.
+   * The live price, from the server, re-fetched as the sliders move.
+   *
+   * ─── Why there is no longer a guess here ─────────────────────────────
+   *
+   * There was one: 350 a gigabyte with a logarithmic duration curve, none of
+   * which anybody had ever set. It showed 2,800 for five gigabytes over a
+   * month while the price the business had actually decided was 1,518.75 —
+   * a number 84% too high, on the screen, in the big orange type, right up
+   * until the real quote replaced it.
+   *
+   * It existed because the quote endpoint did not, so the guess was the only
+   * number available. The endpoint exists now. A price nobody set is worse
+   * than a spinner, because a spinner does not quote a figure the customer
+   * may act on.
    */
-  const estimate: Money = useMemo(() => {
-    const perGb = 350;
-    const gb = dataMb / 1024;
-    const durationFactor = 1 + Math.log2(validityDays + 1) * 0.12;
-    const yer = Math.round((gb * perGb * durationFactor) / 50) * 50;
-    return { amount: yer * 100, currency: 'YER' };
-  }, [dataMb, validityDays]);
-
-  const price = quote.data?.unitPrice ?? estimate;
+  const price: Money | null = preview.data?.unitPrice ?? quote.data?.unitPrice ?? null;
 
   const buy = () => {
     quote.mutate(
@@ -164,37 +229,21 @@ export function CustomPackageScreen() {
             <Text variant="captionStrong" color="secondary" style={styles.label}>
               {t('packages.chooseValidity')}
             </Text>
-            <View style={[styles.segment, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              {VALIDITY_CHOICES.map((days) => {
-                const active = days === validityDays;
-                return (
-                  <Pressable
-                    key={days}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setValidityDays(days);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
-                    style={styles.segmentItem}
-                  >
-                    {active ? (
-                      <LinearGradient
-                        colors={[...colors.brand.gradientSoft]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    ) : null}
-                    <Text variant="bodyStrong" color={active ? 'onBrand' : 'secondary'}>
-                      {days}
-                    </Text>
-                    <Text variant="micro" color={active ? 'onBrand' : 'tertiary'}>
-                      {days === 1 ? t('packages.daySingular') : t('packages.dayUnit')}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            {/*
+              Four buttons until now, because four durations were all the
+              server could price. It prices every day between them on the
+              line joining its anchors, so the whole range is real.
+            */}
+            <View style={styles.sliderWrap}>
+              <DataSlider
+                choices={VALIDITY_CHOICES}
+                value={validityDays}
+                onChange={setValidityDays}
+                format={(days) => ({
+                  value: String(days),
+                  unit: days === 1 ? t('packages.daySingular') : t('packages.dayUnit'),
+                })}
+              />
             </View>
 
             {/* ---- Custom code ---- */}
@@ -234,7 +283,20 @@ export function CustomPackageScreen() {
               </View>
               <TextInput
                 value={code}
-                onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_MAX))}
+                onChangeText={(v) =>
+                  setCode(
+                    v
+                      .toUpperCase()
+                      // O and 0, I and 1 are not in the alphabet, and a
+                      // customer who types one means the letter that looks
+                      // like it. Dropping the character silently leaves him
+                      // typing into a field that ignores him.
+                      .replace(/[O0]/g, 'Q')
+                      .replace(/[I1]/g, 'J')
+                      .replace(new RegExp(`[^${CODE_ALPHABET}]`, 'g'), '')
+                      .slice(0, CODE_MAX),
+                  )
+                }
                 onBlur={() => setCodeTouched(true)}
                 placeholder={t('packages.codePlaceholder')}
                 placeholderTextColor={colors.text.tertiary}
@@ -245,6 +307,29 @@ export function CustomPackageScreen() {
                 // locale and the caret start on the wrong side.
                 style={[styles.codeInput, styles.codeInputLTR]}
               />
+
+              {/*
+                A code the customer does not have to think of.
+
+                The field was a blank box with a format rule under it and
+                nothing else — fine for somebody who wants NLAHMED, and a
+                dead end for everybody who just wants to get on with buying.
+                It is also the only control here that could not be satisfied
+                by dragging something.
+              */}
+              <Pressable
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setCode(randomCode());
+                  setCodeTouched(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('packages.codeRandom')}
+                hitSlop={12}
+                style={styles.dice}
+              >
+                <Ionicons name="dice" size={20} color={colors.brand.flame} />
+              </Pressable>
             </View>
 
             <Text
@@ -285,10 +370,23 @@ export function CustomPackageScreen() {
               <View style={styles.codePreview}>
                 <Ionicons name="key" size={14} color={colors.brand.flame} />
                 <Text variant="micro" color="secondary">
+                  {/*
+                    This said "your login code will be NLAHMED", and it will
+                    not be. code.Generate returns the prefix, then what the
+                    customer chose, then EIGHT random characters — which are
+                    the entire reason a code cannot be guessed, since the
+                    code is the whole credential and there is no password
+                    beside it.
+
+                    A customer told his code is NLAHMED writes NLAHMED down,
+                    goes to a hotspot, and cannot log in. The screen now says
+                    what is true: his code will START with this.
+                  */}
                   {t('packages.codePreview')}{' '}
                   <Text variant="micro" color="brand">
                     {CODE_PREFIX}
                     {code}
+                    <Text variant="micro" color="tertiary">…</Text>
                   </Text>
                 </Text>
               </View>
@@ -303,7 +401,7 @@ export function CustomPackageScreen() {
                   {t('packages.yourPrice')}
                 </Text>
                 <Text variant="h1" color="brand">
-                  {formatMoney(price)}
+                  {price ? formatMoney(price) : '—'}
                 </Text>
               </View>
               <Text variant="micro" color="tertiary" style={styles.summary}>
@@ -366,18 +464,8 @@ const styles = StyleSheet.create({
   label: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.lg },
   sliderWrap: { paddingHorizontal: spacing.lg },
   hint: { marginTop: spacing.xs, paddingHorizontal: spacing.lg },
-  segment: {
-    marginHorizontal: spacing.lg,
-    backgroundColor: colors.bg.raised,
-    borderRadius: radius.pill,
-    padding: spacing.xxs,
-    gap: spacing.xxs,
-  },
-  segmentItem: {
-    flex: 1,
-    height: 48,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
+  dice: {
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

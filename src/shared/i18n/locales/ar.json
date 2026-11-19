@@ -149,13 +149,14 @@
     "yourPrice": "سعرك",
     "priceNote": "يتم تأكيد السعر النهائي عند الدفع.",
     "chooseCode": "اختر رمزك",
-    "codeHint": "من 4 إلى 10 أحرف أو أرقام",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "استخدم من 4 إلى 10 أحرف أو أرقام",
-    "codePreview": "سيكون رمز دخولك",
+    "codeHint": "حتى 6 أحرف أو أرقام",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "استخدم حتى 6 أحرف أو أرقام",
+    "codePreview": "سيبدأ رمز دخولك بـ",
     "swipeToPick": "اسحب للاختيار",
     "dayUnit": "يوم",
-    "daySingular": "يوم"
+    "daySingular": "يوم",
+    "codeRandom": "اقترح رمزاً"
   },
   "checkout": {
     "title": "إتمام الشراء",

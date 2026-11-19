@@ -149,13 +149,14 @@
     "yourPrice": "Jouw prijs",
     "priceNote": "De definitieve prijs wordt bij het afrekenen bevestigd.",
     "chooseCode": "Kies je code",
-    "codeHint": "4–10 letters of cijfers",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "Gebruik 4–10 letters of cijfers",
-    "codePreview": "Je inlognaam wordt",
+    "codeHint": "Maximaal 6 letters of cijfers",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "Gebruik maximaal 6 letters of cijfers",
+    "codePreview": "Je inlogcode begint met",
     "swipeToPick": "Veeg om te kiezen",
     "dayUnit": "dagen",
-    "daySingular": "dag"
+    "daySingular": "dag",
+    "codeRandom": "Stel een code voor"
   },
   "checkout": {
     "title": "Afrekenen",

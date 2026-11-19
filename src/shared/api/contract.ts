@@ -322,6 +322,15 @@ export interface ApiPackage {
 export interface QuoteRequest {
   dataMb: number;
   validityDays?: number;
+
+  /**
+   * Price it, promise nothing.
+   *
+   * The response carries no `quoteId`, because there is nothing to spend —
+   * a preview writes no row. Used while the sliders move; `buy` asks for a
+   * real quote once the customer commits.
+   */
+  preview?: boolean;
   /** Vanity code the user picked. Must match /^NL[A-Z0-9]{4,10}$/. */
   desiredCode?: string;
   /** Supplier bulk quoting. Defaults to 1. */
@@ -329,6 +338,7 @@ export interface QuoteRequest {
 }
 
 export interface ApiQuote {
+  /** Empty on a preview. There is no promise to carry into an order. */
   quoteId: string;
   dataLimitBytes: number;
   timeLimitSeconds: number;

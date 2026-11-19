@@ -23,6 +23,11 @@ export const keys = {
     packages: (role?: string) => ['catalogue', 'packages', role ?? 'customer'] as const,
     package: (id: string) => ['catalogue', 'packages', 'detail', id] as const,
     codeAvailability: (code: string) => ['catalogue', 'code', code] as const,
+
+    // Keyed on both sliders, so moving either re-prices and moving back to a
+    // position already seen is answered from cache rather than the network.
+    quotePreview: (dataMb: number, days: number) =>
+      ['catalogue', 'quote-preview', dataMb, days] as const,
     paymentMethods: ['catalogue', 'payment-methods'] as const,
   },
 

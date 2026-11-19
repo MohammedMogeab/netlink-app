@@ -149,13 +149,14 @@
     "yourPrice": "Fiyatınız",
     "priceNote": "Nihai fiyat ödeme adımında onaylanır.",
     "chooseCode": "Kodunuzu seçin",
-    "codeHint": "4–10 harf veya rakam",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "4–10 harf veya rakam kullanın",
-    "codePreview": "Giriş adınız şu olacak",
+    "codeHint": "En fazla 6 harf veya rakam",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "En fazla 6 harf veya rakam kullanın",
+    "codePreview": "Giriş kodunuz şununla başlayacak",
     "swipeToPick": "Seçmek için kaydırın",
     "dayUnit": "gün",
-    "daySingular": "gün"
+    "daySingular": "gün",
+    "codeRandom": "Kod öner"
   },
   "checkout": {
     "title": "Ödeme",

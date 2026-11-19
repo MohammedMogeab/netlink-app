@@ -149,13 +149,14 @@
     "yourPrice": "Ihr Preis",
     "priceNote": "Der endgültige Preis wird an der Kasse bestätigt.",
     "chooseCode": "Wählen Sie Ihren Code",
-    "codeHint": "4–10 Buchstaben oder Zahlen",
-    "codePlaceholder": "AHMED1",
-    "codeInvalid": "Verwenden Sie 4–10 Buchstaben oder Zahlen",
-    "codePreview": "Ihr Login lautet",
+    "codeHint": "Bis zu 6 Buchstaben oder Zahlen",
+    "codePlaceholder": "AHMED7",
+    "codeInvalid": "Bis zu 6 Buchstaben oder Zahlen verwenden",
+    "codePreview": "Deine Anmeldung beginnt mit",
     "swipeToPick": "Zum Auswählen wischen",
     "dayUnit": "Tage",
-    "daySingular": "Tag"
+    "daySingular": "Tag",
+    "codeRandom": "Code vorschlagen"
   },
   "checkout": {
     "title": "Kasse",
