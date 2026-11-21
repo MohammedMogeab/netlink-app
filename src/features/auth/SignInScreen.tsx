@@ -1,19 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { colors, control, radius, spacing } from '../../theme';
+import { spacing } from '../../theme';
 import { Button, Input, Logo, Screen, Text } from '../../shared/ui';
 import { isChallenge, useLogin } from '../../shared/data';
 import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 import { toE164Yemen } from '../../shared/utils/format';
-
-const SOCIAL: { id: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'google', icon: 'logo-google' },
-  { id: 'apple', icon: 'logo-apple' },
-  { id: 'phone', icon: 'call-outline' },
-];
 
 export function SignInScreen() {
   const { t } = useTranslation();
@@ -114,26 +107,23 @@ export function SignInScreen() {
         <Button label={t('common.signIn')} onPress={handleSignIn} loading={login.isPending} />
       </View>
 
-      <View style={styles.divider}>
-        <View style={styles.line} />
-        <Text variant="micro" color="tertiary">
-          {t('auth.orContinueWith')}
-        </Text>
-        <View style={styles.line} />
-      </View>
+      {/*
+        Three social buttons stood here — Google, Apple and phone — under an
+        "or continue with" divider. None of them ever had an onPress.
 
-      <View style={styles.social}>
-        {SOCIAL.map((s) => (
-          <Pressable
-            key={s.id}
-            style={styles.socialButton}
-            accessibilityRole="button"
-            accessibilityLabel={s.id}
-          >
-            <Ionicons name={s.icon} size={22} color={colors.text.primary} />
-          </Pressable>
-        ))}
-      </View>
+        Removed rather than wired up. Google sign-in cannot replace anything
+        on this screen: the account IS the phone number, because cards, RADIUS
+        sessions and supplier contact matching all hang off it. Google gives
+        an email and a name, neither of which identifies a NetLink customer,
+        so the phone and the SMS code would both still be required. It would
+        add a step rather than remove one.
+
+        If the goal is to stop people typing passwords, the cheaper answer is
+        already half-built: /v1/auth/otp/verify exists for registration and
+        password reset, and extending it to login gives passwordless sign-in
+        with no Google account needed, no native module, and no obligation to
+        add Sign in with Apple the day an iOS build exists.
+      */}
 
       <View style={styles.footer}>
         <Text variant="caption" color="secondary">
@@ -158,24 +148,6 @@ const styles = StyleSheet.create({
   subtitle: { marginTop: spacing.xxs, marginBottom: spacing.xl },
   form: { gap: spacing.sm },
   forgot: { alignSelf: 'flex-end', paddingVertical: spacing.xxs },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginVertical: spacing.xl,
-  },
-  line: { flex: 1, height: 1, backgroundColor: colors.border.subtle },
-  social: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
-  socialButton: {
-    width: 88,
-    height: control.height,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg.surface,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
