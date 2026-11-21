@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "Yüklenemedi",
     "couldNotLoadHint": "Bağlantınızı kontrol edip tekrar deneyin.",
-    "tryAgain": "Tekrar dene"
+    "tryAgain": "Tekrar dene",
+    "remove": "Kaldır"
   },
   "onboarding": {
     "one": {

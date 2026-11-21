@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "No se pudo cargar",
     "couldNotLoadHint": "Comprueba tu conexión e inténtalo de nuevo.",
-    "tryAgain": "Inténtalo de nuevo"
+    "tryAgain": "Inténtalo de nuevo",
+    "remove": "Eliminar"
   },
   "onboarding": {
     "one": {

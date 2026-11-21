@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "Laden mislukt",
     "couldNotLoadHint": "Controleer je verbinding en probeer het opnieuw.",
-    "tryAgain": "Opnieuw proberen"
+    "tryAgain": "Opnieuw proberen",
+    "remove": "Verwijderen"
   },
   "onboarding": {
     "one": {

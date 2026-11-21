@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "Не удалось загрузить",
     "couldNotLoadHint": "Проверьте соединение и повторите попытку.",
-    "tryAgain": "Повторить попытку"
+    "tryAgain": "Повторить попытку",
+    "remove": "Удалить"
   },
   "onboarding": {
     "one": {
