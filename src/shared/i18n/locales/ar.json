@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "تعذّر التحميل",
     "couldNotLoadHint": "تحقق من اتصالك وحاول مرة أخرى.",
-    "tryAgain": "حاول مرة أخرى"
+    "tryAgain": "حاول مرة أخرى",
+    "remove": "إزالة"
   },
   "onboarding": {
     "one": {

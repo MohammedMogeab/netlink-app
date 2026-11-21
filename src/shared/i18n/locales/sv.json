@@ -23,7 +23,8 @@
     "currency": "$",
     "couldNotLoad": "Kunde inte läsas in",
     "couldNotLoadHint": "Kontrollera din anslutning och försök igen.",
-    "tryAgain": "Försök igen"
+    "tryAgain": "Försök igen",
+    "remove": "Ta bort"
   },
   "onboarding": {
     "one": {

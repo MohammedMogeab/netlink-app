@@ -70,7 +70,14 @@
           "contactsPermission": "NetLink uses your contacts only to let you pick who to send a code to. Numbers are matched on your phone and never uploaded."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "NetLink uses a photo you choose only to set your profile picture. Nothing else is read.",
+          "cameraPermission": "NetLink uses the camera only to take a profile picture."
+        }
+      ]
     ],
     "extra": {
       "apiBaseUrl": "https://api-staging.netlinks.dev/v1",

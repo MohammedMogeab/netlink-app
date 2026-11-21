@@ -131,6 +131,21 @@ export const me = {
   profile: () => http.get<ApiUser>('/me'),
   update: (body: UpdateProfileRequest) => http.patch<ApiUser>('/me', body),
 
+  /**
+   * Replace the profile photo.
+   *
+   * Base64, not a file upload. The image is resized to 192x192 on the phone
+   * before it gets here, so this is roughly eight kilobytes — on a Yemeni
+   * mobile link that is the difference between an upload that finishes and a
+   * four-megabyte one that times out twice and is given up on.
+   *
+   * Returns the whole profile rather than just the photo, so the screen
+   * re-renders from one answer instead of patching its own cache.
+   */
+  setPhoto: (base64: string) => http.put<ApiUser>('/me/photo', { photo: base64 }),
+
+  removePhoto: () => http.delete<ApiUser>('/me/photo'),
+
   /** Starts the account-deletion window required by both app stores. */
   requestDeletion: (reason?: string) =>
     http.post<{ scheduledFor: string }>('/me/deletion-request', { reason }),

@@ -26,6 +26,39 @@ export function useUpdateProfile() {
   });
 }
 
+/**
+ * Set or clear the profile photo.
+ *
+ * Both share the success path with useUpdateProfile: the server answers with
+ * the whole profile, so the session and the cache are refreshed from that one
+ * answer rather than each guessing what changed.
+ */
+export function useSetPhoto() {
+  const client = useQueryClient();
+  const signIn = useSession((s) => s.signIn);
+
+  return useMutation({
+    mutationFn: (base64: string) => api.me.setPhoto(base64),
+    onSuccess: (dto) => {
+      signIn(toUser(dto));
+      client.setQueryData(keys.me.profile, dto);
+    },
+  });
+}
+
+export function useRemovePhoto() {
+  const client = useQueryClient();
+  const signIn = useSession((s) => s.signIn);
+
+  return useMutation({
+    mutationFn: () => api.me.removePhoto(),
+    onSuccess: (dto) => {
+      signIn(toUser(dto));
+      client.setQueryData(keys.me.profile, dto);
+    },
+  });
+}
+
 export function useTransactions(type?: string) {
   return useQuery({
     queryKey: keys.me.transactions(type),

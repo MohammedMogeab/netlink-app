@@ -1,13 +1,22 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
 import { Button, Card, ConfirmDialog, Input, Screen, ScreenHeader, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useSession } from '../../shared/store/session';
-import { useLogout, useRequestDeletion, useUpdateProfile } from '../../shared/data';
+import {
+  useLogout,
+  useRemovePhoto,
+  useRequestDeletion,
+  useSetPhoto,
+  useUpdateProfile,
+} from '../../shared/data';
 import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 
 /**
@@ -31,6 +40,40 @@ export function EditProfileScreen() {
   const [email, setEmail] = useState(user?.email ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  const setPhoto = useSetPhoto();
+  const removePhoto = useRemovePhoto();
+
+  /**
+   * Pick a photo, shrink it on the phone, send it.
+   *
+   * The resize is the whole reason this is fast. A camera produces three to
+   * eight megabytes; the server wants 192x192, which is about six kilobytes.
+   * Uploading the original would be the difference between finishing and
+   * timing out twice on a weak connection, and the server would throw away
+   * everything above 192 pixels anyway.
+   *
+   * allowsEditing gives the square crop, so the circle on this screen never
+   * cuts somebody's face off.
+   */
+  const pickPhoto = async () => {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    });
+    if (picked.canceled) return;
+
+    const shrunk = await ImageManipulator.manipulateAsync(
+      picked.assets[0].uri,
+      [{ resize: { width: 192, height: 192 } }],
+      { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    if (!shrunk.base64) return;
+
+    setPhoto.mutate(shrunk.base64);
+  };
+
   const initials = user?.fullName
     .split(' ')
     .slice(0, 2)
@@ -50,14 +93,41 @@ export function EditProfileScreen() {
       <ScreenHeader title={t('profile.myAccount')} />
 
       <View style={styles.avatarBlock}>
-        <View style={styles.avatar}>
-          <Text variant="h1">{initials}</Text>
+        {user?.avatarUrl ? (
+          // A data URI from GET /me, so it is already in hand — no second
+          // request, and it renders with no network at all.
+          <Image source={{ uri: user.avatarUrl }} style={styles.avatar} contentFit="cover" />
+        ) : (
+          <View style={styles.avatar}>
+            <Text variant="h1">{initials}</Text>
+          </View>
+        )}
+
+        <View style={styles.avatarActions}>
+          <Pressable
+            hitSlop={8}
+            accessibilityRole="button"
+            onPress={() => void pickPhoto()}
+            disabled={setPhoto.isPending}
+          >
+            <Text variant="captionStrong" color="brand">
+              {setPhoto.isPending ? t('common.loading') : t('account.changePhoto')}
+            </Text>
+          </Pressable>
+
+          {user?.avatarUrl ? (
+            <Pressable
+              hitSlop={8}
+              accessibilityRole="button"
+              onPress={() => removePhoto.mutate()}
+              disabled={removePhoto.isPending}
+            >
+              <Text variant="captionStrong" color="danger">
+                {t('common.remove')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
-        <Pressable hitSlop={8} accessibilityRole="button">
-          <Text variant="captionStrong" color="brand">
-            {t('account.changePhoto')}
-          </Text>
-        </Pressable>
       </View>
 
       <View style={styles.form}>
@@ -154,6 +224,7 @@ export function EditProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   avatarBlock: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  avatarActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: {
     width: 88,
     height: 88,
