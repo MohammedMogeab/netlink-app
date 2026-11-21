@@ -477,8 +477,7 @@
     "oneSessionNote": "Je code werkt op één apparaat tegelijk. Ergens anders inloggen beëindigt deze sessie."
   },
   "legal": {
-    "updated": "Laatst bijgewerkt {{date}}",
-    "draftNotice": "Dit is tijdelijke tekst. De definitieve tekst komt vóór de lancering van je juridische team."
+    "updated": "Laatst bijgewerkt {{date}}"
   },
   "ticket": {
     "category": "Waar gaat dit over?",

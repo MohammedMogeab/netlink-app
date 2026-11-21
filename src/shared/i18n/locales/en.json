@@ -477,8 +477,7 @@
     "oneSessionNote": "Your code works on one device at a time. Signing in elsewhere ends this session."
   },
   "legal": {
-    "updated": "Last updated {{date}}",
-    "draftNotice": "This is placeholder text. Final wording comes from your legal team before launch."
+    "updated": "Last updated {{date}}"
   },
   "ticket": {
     "category": "What is this about?",

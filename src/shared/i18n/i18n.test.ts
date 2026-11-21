@@ -179,25 +179,3 @@ it('falls back to English for a language we do not ship', () => {
   expect(SUPPORTED_LANGUAGES).toContain(detectLanguage());
 });
 
-/**
- * A placeholder that survives into a release is a string a customer reads.
- *
- * legal.draftNotice says so in as many words: "This is placeholder text.
- * Final wording comes from your legal team before launch." Google Play
- * rejects a privacy policy that says that, and the app ships it today.
- *
- * This test is written to FAIL once that is fixed and the notice is deleted,
- * which is the point: it is a reminder with an expiry date rather than a
- * comment nobody rereads.
- */
-it('names the placeholder legal copy that is still shipping', () => {
-  const draft = (en as unknown as Record<string, Record<string, string>>).legal
-    ?.draftNotice;
-
-  if (draft === undefined) {
-    // Fixed. Delete this test.
-    return;
-  }
-
-  expect(draft).toContain('placeholder');
-});

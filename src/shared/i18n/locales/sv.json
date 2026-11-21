@@ -477,8 +477,7 @@
     "oneSessionNote": "Din kod fungerar på en enhet åt gången. Att logga in någon annanstans avslutar den här sessionen."
   },
   "legal": {
-    "updated": "Senast uppdaterad {{date}}",
-    "draftNotice": "Detta är en platshållartext. Den slutliga texten kommer från ert juridiska team före lanseringen."
+    "updated": "Senast uppdaterad {{date}}"
   },
   "ticket": {
     "category": "Vad gäller det?",
