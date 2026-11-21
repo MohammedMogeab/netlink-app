@@ -477,8 +477,7 @@
     "oneSessionNote": "Kodunuz aynı anda tek cihazda çalışır. Başka yerde giriş yapmak bu oturumu sonlandırır."
   },
   "legal": {
-    "updated": "Son güncelleme {{date}}",
-    "draftNotice": "Bu bir yer tutucu metindir. Nihai metin, lansmandan önce hukuk ekibinizden gelecektir."
+    "updated": "Son güncelleme {{date}}"
   },
   "ticket": {
     "category": "Konu nedir?",

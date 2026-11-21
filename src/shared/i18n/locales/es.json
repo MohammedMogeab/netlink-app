@@ -477,8 +477,7 @@
     "oneSessionNote": "Tu código funciona en un dispositivo a la vez. Iniciar sesión en otro sitio termina esta sesión."
   },
   "legal": {
-    "updated": "Última actualización {{date}}",
-    "draftNotice": "Este es un texto provisional. La redacción final la aportará tu equipo legal antes del lanzamiento."
+    "updated": "Última actualización {{date}}"
   },
   "ticket": {
     "category": "¿De qué se trata?",

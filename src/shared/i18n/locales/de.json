@@ -477,8 +477,7 @@
     "oneSessionNote": "Ihr Code funktioniert auf jeweils einem Gerät. Eine Anmeldung anderswo beendet diese Sitzung."
   },
   "legal": {
-    "updated": "Zuletzt aktualisiert {{date}}",
-    "draftNotice": "Dies ist ein Platzhaltertext. Die endgültige Fassung kommt vor dem Start von Ihrem Rechtsteam."
+    "updated": "Zuletzt aktualisiert {{date}}"
   },
   "ticket": {
     "category": "Worum geht es?",
