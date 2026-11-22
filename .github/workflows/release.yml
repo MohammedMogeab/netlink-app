@@ -329,11 +329,24 @@ jobs:
           mv android/app/build/outputs/apk/release/app-release.apk "dist/$name.apk"
           echo "aab=dist/$name.aab" >> "$GITHUB_OUTPUT"
 
+      # A spare copy, and nothing downstream depends on it.
+      #
+      # continue-on-error because this step sits in front of "Upload to
+      # Google Play", and on 21 November it stopped a release from reaching
+      # the store: the AAB built correctly, GitHub's artifact storage was
+      # full, this step threw, and every step after it was skipped. Google
+      # got nothing because GitHub could not keep a duplicate of something
+      # Google was about to be given.
+      #
+      # Seven days rather than thirty. These are 121 MB each and the build
+      # that matters is on Play within the hour; a month of them is what
+      # filled the quota in the first place.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: netlink-android-${{ steps.version.outputs.code }}
           path: dist/*
-          retention-days: 30
+          retention-days: 7
 
       - name: Publish GitHub release
         if: github.ref_type == 'tag'
