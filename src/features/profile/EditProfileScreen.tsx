@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
-import { Button, Card, ConfirmDialog, Input, Screen, ScreenHeader, Text } from '../../shared/ui';
+import {
+  Avatar,
+  Button,
+  Card,
+  ConfirmDialog,
+  Input,
+  Screen,
+  ScreenHeader,
+  Text,
+} from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useSession } from '../../shared/store/session';
 import {
@@ -93,15 +101,9 @@ export function EditProfileScreen() {
       <ScreenHeader title={t('profile.myAccount')} />
 
       <View style={styles.avatarBlock}>
-        {user?.avatarUrl ? (
-          // A data URI from GET /me, so it is already in hand — no second
-          // request, and it renders with no network at all.
-          <Image source={{ uri: user.avatarUrl }} style={styles.avatar} contentFit="cover" />
-        ) : (
-          <View style={styles.avatar}>
-            <Text variant="h1">{initials}</Text>
-          </View>
-        )}
+        {/* A data URI from GET /me, so it is already in hand — no second
+            request, and it renders with no network at all. */}
+        <Avatar uri={user?.avatarUrl} initials={initials} size={96} textVariant="h1" />
 
         <View style={styles.avatarActions}>
           <Pressable
@@ -225,16 +227,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   avatarBlock: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   avatarActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tint.brand,
-    borderWidth: 2,
-    borderColor: colors.brand.flame,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   form: { gap: spacing.md },
   label: { marginBottom: spacing.xs, marginStart: spacing.xxs },
   lockedField: { backgroundColor: colors.bg.raised },

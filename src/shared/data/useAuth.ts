@@ -6,6 +6,7 @@ import { api, loadTokens, onAuthFailure, toUser } from '../api';
 import type { AuthSession, OtpChallenge, RegisterRequest } from '../api';
 import type { User } from '../../types';
 import { useSession } from '../store/session';
+import { forgetCode } from './useCards';
 import { queryClient } from './queryClient';
 
 /**
@@ -250,6 +251,10 @@ export function useLogout() {
     onSettled: () => {
       signOut();
       void forgetUser();
+      // The code is a credential, and it outlives the query cache because it
+      // is on disk. Without this the next account to sign in on this phone is
+      // shown the previous one's code.
+      void forgetCode();
       client.clear();
     },
   });

@@ -7,6 +7,7 @@ export { StatusPill, type StatusPillProps, type StatusTone } from './StatusPill'
 export { IconChip, type IconChipProps } from './IconChip';
 export { ProgressRing, type ProgressRingProps } from './ProgressRing';
 export { Skeleton, type SkeletonProps } from './Skeleton';
+export { Avatar, type AvatarProps } from './Avatar';
 export { Logo, type LogoProps } from './Logo';
 export { LogoLoader, type LogoLoaderProps } from './LogoLoader';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';

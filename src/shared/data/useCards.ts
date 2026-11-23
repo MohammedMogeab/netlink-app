@@ -71,6 +71,25 @@ export async function rememberCode(card: ApiCard): Promise<void> {
   await AsyncStorage.setItem(LAST_CODE_KEY, card.loginId);
 }
 
+/**
+ * Removes it. Called on sign-out.
+ *
+ * It has to be, and for six weeks it was not. Signing out cleared the tokens,
+ * the cached user and the query cache, but not this — so the next person to
+ * sign in on the same phone opened My Code and was shown the previous
+ * account's code, which, as the comment above says, IS the credential. On a
+ * shared phone that is somebody else's internet, handed over by the app.
+ */
+export async function forgetCode(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(LAST_CODE_KEY);
+  } catch {
+    // Best effort, like forgetUser. A failure here must not block a sign-out:
+    // being unable to leave is worse than a stale code, and the user would
+    // have no way to try again.
+  }
+}
+
 /** The last code we saw, for rendering before the network answers. */
 export function useLastKnownCode(): string | null {
   const [code, setCode] = useState<string | null>(null);
