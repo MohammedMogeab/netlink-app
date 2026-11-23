@@ -869,6 +869,11 @@ export interface CreateTicketRequest {
   /** Attach the failing order or card so support does not have to ask. */
   orderId?: string;
   cardId?: string;
+  /**
+   * Bare base64 of a JPEG, no data: prefix — what expo-image-manipulator
+   * returns. The server re-encodes it and keeps only its own output.
+   */
+  screenshot?: string;
 }
 
 export interface ApiTicket {

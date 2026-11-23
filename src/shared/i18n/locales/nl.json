@@ -488,6 +488,8 @@
     "describe": "Beschrijf het probleem",
     "describeHint": "Hoe meer details je geeft, hoe sneller we kunnen helpen.",
     "attach": "Schermafbeelding toevoegen",
+    "attached": "Schermafbeelding toegevoegd",
+    "removeAttachment": "Bijlage verwijderen",
     "submit": "Bericht versturen",
     "sent": "Bericht verzonden",
     "sentBody": "We antwoorden via sms of WhatsApp."

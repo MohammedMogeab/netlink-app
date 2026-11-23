@@ -488,6 +488,8 @@
     "describe": "Sorunu açıklayın",
     "describeHint": "Ne kadar ayrıntı verirseniz, o kadar hızlı yardımcı olabiliriz.",
     "attach": "Ekran görüntüsü ekle",
+    "attached": "Ekran görüntüsü eklendi",
+    "removeAttachment": "Eki kaldır",
     "submit": "Mesaj gönder",
     "sent": "Mesaj gönderildi",
     "sentBody": "SMS veya WhatsApp ile yanıtlayacağız."
