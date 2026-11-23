@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, fontFamily, radius, spacing, typography } from '../../theme';
@@ -32,6 +34,37 @@ export function ContactSupportScreen() {
   const [category, setCategory] = useState<CategoryId>('connection');
   const [message, setMessage] = useState('');
 
+  /** { uri } to show it, { base64 } to send it. */
+  const [shot, setShot] = useState<{ uri: string; base64: string } | null>(null);
+
+  /**
+   * Pick a screenshot, shrink it, keep it until the ticket is sent.
+   *
+   * Wider than the avatar's 192 pixels on purpose: the customer is attaching
+   * this so somebody can READ what it says, and an error message at 192
+   * pixels is a grey smudge. 1080 wide is a phone screenshot at its own size.
+   *
+   * No allowsEditing. A square crop is right for a face and wrong for a
+   * screen — it would cut off the half of the error the customer meant to
+   * show.
+   */
+  const pickScreenshot = async () => {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 1,
+    });
+    if (picked.canceled) return;
+
+    const shrunk = await ImageManipulator.manipulateAsync(
+      picked.assets[0].uri,
+      [{ resize: { width: 1080 } }],
+      { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    if (!shrunk.base64) return;
+
+    setShot({ uri: shrunk.uri, base64: shrunk.base64 });
+  };
+
   /** The screen's categories and the API's differ by one name. */
   const API_CATEGORY: Record<CategoryId, ApiFaq['category']> = {
     payment: 'payment',
@@ -45,6 +78,7 @@ export function ContactSupportScreen() {
       subject: t(CATEGORIES.find((c) => c.id === category)!.labelKey),
       body: message.trim(),
       category: API_CATEGORY[category],
+      screenshot: shot?.base64,
     });
   };
 
@@ -111,18 +145,47 @@ export function ContactSupportScreen() {
         />
       </Card>
 
-      <Pressable style={styles.attach} accessibilityRole="button">
+      {/* This had no onPress for weeks: an icon, a label, and nothing
+          behind it at either end — support_tickets had no column for a file
+          either. Both halves exist now. */}
+      <Pressable
+        style={styles.attach}
+        accessibilityRole="button"
+        accessibilityLabel={t('ticket.attach')}
+        onPress={() => void pickScreenshot()}
+      >
         <LinearGradient
           colors={['rgba(255,107,44,0.14)', 'transparent']}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.attachRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <Ionicons name="image-outline" size={20} color={colors.brand.flame} />
+          <Ionicons
+            name={shot ? 'checkmark-circle-outline' : 'image-outline'}
+            size={20}
+            color={colors.brand.flame}
+          />
           <Text variant="caption" color="secondary">
-            {t('ticket.attach')}
+            {shot ? t('ticket.attached') : t('ticket.attach')}
           </Text>
         </View>
       </Pressable>
+
+      {/* Shown back, because an attachment you cannot see is one you cannot
+          tell you picked the wrong one. */}
+      {shot ? (
+        <View style={[styles.shotRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Image source={{ uri: shot.uri }} style={styles.shot} resizeMode="cover" />
+          <Pressable
+            hitSlop={8}
+            accessibilityRole="button"
+            onPress={() => setShot(null)}
+          >
+            <Text variant="captionStrong" color="danger">
+              {t('ticket.removeAttachment')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {createTicket.error ? (
         <Text variant="caption" color="danger" align="center" style={styles.label}>
@@ -170,6 +233,17 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.border.medium,
     overflow: 'hidden',
+  },
+  shotRow: {
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.sm,
+  },
+  shot: {
+    width: 64,
+    height: 96,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg.raised,
   },
   attachRow: {
     alignItems: 'center',

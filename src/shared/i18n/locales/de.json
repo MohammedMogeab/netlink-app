@@ -488,6 +488,8 @@
     "describe": "Beschreiben Sie das Problem",
     "describeHint": "Je mehr Details Sie angeben, desto schneller können wir helfen.",
     "attach": "Screenshot anhängen",
+    "attached": "Screenshot angehängt",
+    "removeAttachment": "Anhang entfernen",
     "submit": "Nachricht senden",
     "sent": "Nachricht gesendet",
     "sentBody": "Wir antworten per SMS oder WhatsApp."

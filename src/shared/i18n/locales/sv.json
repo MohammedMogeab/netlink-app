@@ -488,6 +488,8 @@
     "describe": "Beskriv problemet",
     "describeHint": "Ju fler detaljer du ger, desto snabbare kan vi hjälpa till.",
     "attach": "Bifoga en skärmbild",
+    "attached": "Skärmbild bifogad",
+    "removeAttachment": "Ta bort bilaga",
     "submit": "Skicka meddelande",
     "sent": "Meddelandet skickat",
     "sentBody": "Vi svarar via SMS eller WhatsApp."
