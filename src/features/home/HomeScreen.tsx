@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing } from '../../theme';
 import {
+  Avatar,
   Card,
   EmptyState,
   ErrorState,
@@ -135,9 +136,13 @@ export function HomeScreen() {
     >
 
       <View style={[styles.greetRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={styles.avatar}>
-          <Text variant="h3">{firstName.charAt(0)}</Text>
-        </View>
+        <Avatar
+          uri={user?.avatarUrl}
+          initials={firstName.charAt(0)}
+          size={56}
+          borderColor={colors.brand.gold}
+          textVariant="h3"
+        />
         <View style={styles.greetText}>
           <Text variant="body" color="secondary">
             {t(`home.${greetingKey()}`)}
@@ -352,16 +357,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   greetRow: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tint.brand,
-    borderWidth: 2,
-    borderColor: colors.brand.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   greetText: { flex: 1, gap: 2 },
   walletButton: {
     width: 52,

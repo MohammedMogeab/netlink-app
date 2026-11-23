@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import Constants from 'expo-constants';
 import { colors, radius, spacing } from '../../theme';
-import { Button, Card, Screen, ScreenHeader, Text } from '../../shared/ui';
+import { Avatar, Button, Card, Screen, ScreenHeader, Text } from '../../shared/ui';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useSession } from '../../shared/store/session';
 import { useLogout } from '../../shared/data';
@@ -84,9 +84,12 @@ export function ProfileScreen() {
 
       <Card style={styles.header} onPress={() => navigation.navigate('EditProfile')}>
         <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <View style={styles.avatar}>
-            <Text variant="h2">{initials}</Text>
-          </View>
+          <Avatar
+            uri={user?.avatarUrl}
+            initials={initials}
+            size={60}
+            textVariant="h2"
+          />
           <View style={styles.headerText}>
             <Text variant="h3" numberOfLines={1}>
               {user?.fullName}
@@ -158,16 +161,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { marginTop: spacing.md },
   headerRow: { alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tint.brand,
-    borderWidth: 2,
-    borderColor: colors.brand.flame,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   headerText: { flex: 1, gap: 2 },
   section: { marginTop: spacing.md, overflow: 'hidden' },
   itemCard: { borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent' },
