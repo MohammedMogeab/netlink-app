@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -18,7 +18,7 @@ import {
   StatusPill,
   Text,
 } from '../../shared/ui';
-import { useActivePlan, useLastKnownCode, useRotateCode } from '../../shared/data';
+import { rememberCode, useActivePlan, useLastKnownCode, useRotateCode } from '../../shared/data';
 import { useIsRTL } from '../../shared/i18n/useIsRTL';
 import { useErrorMessage } from '../../shared/i18n/useErrorMessage';
 import { formatDataLabel, formatDate } from '../../shared/utils/format';
@@ -55,6 +55,23 @@ export function AccessCodeScreen() {
    */
   const cachedCode = useLastKnownCode();
   const code = card?.loginId ?? cachedCode ?? '';
+
+  /**
+   * Keep it, every time this screen sees a real one.
+   *
+   * It used to be written only by claiming a voucher and by rotating a code,
+   * which meant that for a customer who did neither — most of them — nothing
+   * was ever stored, and the offline promise in the comment above was not
+   * kept. He opened this screen at a portal with no data and saw nothing.
+   *
+   * Here is the right place because it is the one screen that has the code in
+   * hand and is also the screen he opens when he needs it.
+   */
+  useEffect(() => {
+    if (card?.loginId && card.loginId !== cachedCode) {
+      void rememberCode(card);
+    }
+  }, [card, cachedCode]);
 
   const copy = async () => {
     await Clipboard.setStringAsync(code);
