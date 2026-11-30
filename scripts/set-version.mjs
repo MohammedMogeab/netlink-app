@@ -25,8 +25,26 @@ function arg(name) {
 const version = arg('version');
 const code = arg('code');
 
-if (version && !/^\d+\.\d+\.\d+$/.test(version)) {
-  console.error(`set-version: --version must look like 1.2.3, got "${version}"`);
+// A prerelease suffix is allowed, because release.yml's whole scheme for
+// choosing a Play track depends on one:
+//
+//   v1.2.3-alpha.1   closed testing
+//   v1.2.3-beta.1    open testing
+//   v1.2.3           internal
+//
+// The tag name becomes --version, so refusing "1.0.4-alpha.1" here refused
+// the only tag that could reach closed testing — the track a personal
+// developer account must complete before it may apply for production at all.
+// The workflow documented that tag in a comment, this rejected it, and the
+// two were never run against each other.
+//
+// versionName is a free-form string to Play, so the suffix reaching the
+// listing is correct rather than merely tolerated: it says out loud that the
+// build on a tester's phone is a prerelease.
+if (version && !/^\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.test(version)) {
+  console.error(
+    `set-version: --version must look like 1.2.3 or 1.2.3-alpha.1, got "${version}"`,
+  );
   process.exit(1);
 }
 if (code !== undefined && !/^\d+$/.test(code)) {
