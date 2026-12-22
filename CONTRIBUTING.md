@@ -35,7 +35,7 @@ to a real server, and nothing else does.
 ## Conventions
 
 **Arabic is the first language, not a translation.** The app is RTL by
-default and ships in nine languages. A layout that only works left-to-right is
+default and ships in ten languages. A layout that only works left-to-right is
 a bug. In RTL the bottom navigation mirrors — worth remembering when writing
 UI tests that tap by position.
 
