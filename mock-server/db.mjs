@@ -58,14 +58,14 @@ const SUPPLIER_ID = 'u_supplier';
  * Two accounts, so both roles can be exercised without a registration flow.
  * Any password is accepted — see routes.mjs. This is a fixture, not a gate.
  */
-db.users.set('+967771234567', {
+db.users.set('+967730000001', {
   id: CUSTOMER_ID,
-  fullName: 'Ahmed Al-Kareem',
-  phone: '+967771234567',
-  email: 'ahmed@example.com',
+  fullName: 'Mohammed',
+  phone: '+967730000001',
+  email: 'mohammed@example.com',
   role: 'customer',
   locale: 'ar',
-  region: 'sanaa',
+  region: 'taiz',
   createdAt: agoHours(2000),
 });
 
@@ -75,7 +75,7 @@ db.users.set('+967712345678', {
   phone: '+967712345678',
   role: 'supplier',
   locale: 'ar',
-  region: 'sanaa',
+  region: 'taiz',
   businessName: 'Al-Noor Communications',
   city: "Sana'a",
   createdAt: agoHours(5000),

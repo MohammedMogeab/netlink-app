@@ -204,6 +204,6 @@ server.listen(PORT, () => {
   console.log(`\n  NetLink mock API  →  http://localhost:${PORT}/v1`);
   console.log(`  Latency           →  ${LATENCY_MIN}–${LATENCY_MAX}ms`);
   console.log(`  Scenarios         →  GET /v1/_scenarios`);
-  console.log(`  Sign in as        →  +967771234567 (customer) · +967712345678 (supplier)`);
+  console.log(`  Sign in as        →  +967730000001 (customer) · +967712345678 (supplier)`);
   console.log(`  OTP               →  123456 (any password is accepted)\n`);
 });
