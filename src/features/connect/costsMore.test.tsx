@@ -78,10 +78,10 @@ const ordinary: NetworkSession = {
 };
 
 /**
- * شبكة المرتفعات, whose real rate is 340 against a standard of 150.
+ * An expensive operator: 340 against a standard of 150.
  *
  * 22666 basis points, so a gigabyte of balance is worth 441 MB there. Both
- * numbers are his actual position on the fleet, not figures chosen to make
+ * shape is taken from a real position on the fleet, not figures chosen to make
  * a test read well.
  */
 const dearer: NetworkSession = {
